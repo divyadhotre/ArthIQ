@@ -1,0 +1,2 @@
+Alembic migration directory for ArthIQ PostgreSQL schema.
+Initial table migrations begin in Phase 02 (`users`, `user_profiles`, `refresh_tokens`, `audit_logs`).

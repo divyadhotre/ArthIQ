@@ -1,0 +1,19 @@
+{
+  "name": "arthiq-fintech-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ArthIQ — AI-powered personal financial intelligence platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

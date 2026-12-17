@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="ArthIQ monochrome mark for dark backgrounds">
+  <path d="M4 27V15.5L15.5 4H20V9.5L9.5 20V27H4Z" fill="#EDF1F0" />
+  <rect x="22.5" y="4" width="5" height="23" fill="#EDF1F0" />
+  <rect x="13.5" y="21.5" width="5.5" height="5.5" fill="#EDF1F0" opacity="0.65" />
+</svg>

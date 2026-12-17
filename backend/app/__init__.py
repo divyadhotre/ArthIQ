@@ -1,0 +1,1 @@
+"""ArthIQ backend application package."""
