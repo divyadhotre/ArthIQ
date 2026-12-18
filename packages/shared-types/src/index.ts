@@ -257,3 +257,97 @@ export interface TransactionUpdateRequest {
   notes?: string | null;
   reason?: string | null;
 }
+
+// --- Imports & Document Ingestion (Prompt 04) ---
+
+export interface ExtractedFieldResponse {
+  field_name: string;
+  field_value: string;
+  confidence: string;
+}
+
+export interface ImportRowResponse {
+  id: string;
+  row_index: number;
+  parsed_date: string | null;
+  parsed_amount: DecimalMoneyString;
+  parsed_currency: CurrencyCode;
+  transaction_type: TransactionType;
+  direction: PostingDirection;
+  merchant_name: string | null;
+  parsed_description: string;
+  normalized_description: string;
+  external_ref: string | null;
+  tax_amount: DecimalMoneyString | null;
+  suggested_category_id: string | null;
+  confidence: string | null;
+  duplicate_status: "none" | "exact_duplicate" | "possible_duplicate" | string;
+  matched_transaction_id: string | null;
+  counterparty_account_id: string | null;
+  linked_transaction_id: string | null;
+  validation_errors: string[];
+  is_excluded: boolean;
+  user_corrected: boolean;
+  committed_transaction_id: string | null;
+  review_status: string;
+  raw_payload: Record<string, unknown>;
+}
+
+export interface ImportJobSummaryResponse {
+  id: string;
+  account_id: string;
+  document_id: string | null;
+  source_format: "csv" | "pdf" | "receipt" | string;
+  file_sha256: string;
+  status: string;
+  total_rows: number;
+  committed_rows: number;
+  duplicate_rows: number;
+  invalid_rows: number;
+  stated_closing_balance: DecimalMoneyString | null;
+  reconciliation_status: "pending" | "reconciled" | "discrepancy" | string;
+  reconciliation_diff: DecimalMoneyString | null;
+  error_message: string | null;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+}
+
+export interface ImportBatchDetailResponse {
+  import_job: ImportJobSummaryResponse;
+  rows: ImportRowResponse[];
+  extracted_fields: ExtractedFieldResponse[];
+}
+
+export interface ImportListResponse {
+  items: ImportJobSummaryResponse[];
+  total: number;
+}
+
+export interface ImportRowUpdateRequest {
+  parsed_date?: string | null;
+  parsed_amount?: DecimalMoneyString | null;
+  parsed_currency?: CurrencyCode | null;
+  transaction_type?: TransactionType | null;
+  direction?: PostingDirection | null;
+  merchant_name?: string | null;
+  normalized_description?: string | null;
+  suggested_category_id?: string | null;
+  counterparty_account_id?: string | null;
+  linked_transaction_id?: string | null;
+  is_excluded?: boolean | null;
+}
+
+export interface ImportConfirmRequest {
+  selected_row_ids?: string[] | null;
+  acknowledge_reconciliation_discrepancy?: boolean;
+  reviewer_notes?: string | null;
+}
+
+export interface ImportConfirmResponse {
+  import_job: ImportJobSummaryResponse;
+  committed_transaction_ids: string[];
+  skipped_count: number;
+}

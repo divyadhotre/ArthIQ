@@ -25,6 +25,7 @@ This directory contains the complete technical and product specification for Art
 - [Database Design Overview](database/DATABASE_DESIGN_OVERVIEW.md)
 - [Database Schema & ER Diagram](database/DATABASE_SCHEMA_AND_ER.md)
 - [Financial Domain & Arithmetic Spec](architecture/FINANCIAL_DOMAIN.md)
+- [Ingestion, OCR & Verification Pipeline](architecture/INGESTION_PIPELINE.md)
 
 ## Security, ML & Agentic AI
 - [Security & Privacy Requirements](security/SECURITY_REQUIREMENTS.md)

@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.accounts import router as accounts_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
+from app.api.v1.imports import router as imports_router
 from app.api.v1.transactions import router as transactions_router
 from app.api.v1.users import router as users_router
 
@@ -14,3 +15,4 @@ api_v1_router.include_router(auth_router)
 api_v1_router.include_router(users_router)
 api_v1_router.include_router(accounts_router)
 api_v1_router.include_router(transactions_router)
+api_v1_router.include_router(imports_router)

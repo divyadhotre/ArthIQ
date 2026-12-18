@@ -31,6 +31,12 @@ OPENAPI_TAGS = [
         "name": "Transactions",
         "description": "Authoritative Decimal ledger, transfers, refunds, search, and summaries.",
     },
+    {
+        "name": "Imports",
+        "description": (
+            "CSV/PDF statement and receipt OCR upload, staging review, and atomic commit."
+        ),
+    },
 ]
 
 

@@ -116,8 +116,9 @@ class TransactionImportRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "transaction_import_rows"
     __table_args__ = (
-        UniqueConstraint("user_id", "row_fingerprint", name="uq_import_row_fingerprint"),
+        UniqueConstraint("import_id", "row_index", name="uq_import_row_batch_idx"),
         Index("ix_import_rows_batch_status", "import_id", "review_status"),
+        Index("ix_import_rows_user_fp", "user_id", "row_fingerprint"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -133,12 +134,57 @@ class TransactionImportRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     parsed_amount: Mapped[Decimal] = mapped_column(MONEY_NUMERIC, nullable=False)
     parsed_currency: Mapped[str] = mapped_column(CURRENCY_STR, nullable=False, default="INR")
-    parsed_date: Mapped[date] = mapped_column(Date, nullable=False)
+    parsed_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     parsed_description: Mapped[str] = mapped_column(String(512), nullable=False)
+    normalized_description: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    merchant_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    transaction_type: Mapped[str] = mapped_column(String(24), nullable=False, default="expense")
+    direction: Mapped[str] = mapped_column(String(12), nullable=False, default="debit")
+    external_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    tax_amount: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
     suggested_category_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID_TYPE, ForeignKey("transaction_categories.id", ondelete="SET NULL"), nullable=True
     )
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
+    duplicate_status: Mapped[str] = mapped_column(String(24), nullable=False, default="none")
+    matched_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID_TYPE,
+        ForeignKey(
+            "transactions.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_import_row_matched_tx",
+        ),
+        nullable=True,
+    )
+    counterparty_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID_TYPE, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True
+    )
+    linked_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID_TYPE,
+        ForeignKey(
+            "transactions.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_import_row_linked_tx",
+        ),
+        nullable=True,
+    )
+    validation_errors: Mapped[list[object]] = mapped_column(
+        JSON_VARIANT, nullable=False, default=list
+    )
+    is_excluded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    user_corrected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    committed_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID_TYPE,
+        ForeignKey(
+            "transactions.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_import_row_committed_tx",
+        ),
+        nullable=True,
+    )
     review_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="review_required"
     )

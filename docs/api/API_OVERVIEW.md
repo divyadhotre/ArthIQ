@@ -62,6 +62,15 @@ Every non-2xx API error returns a deterministic JSON payload:
 | Transactions | `PATCH` | `/api/v1/transactions/{id}` | Update metadata/category with `transaction_history` & feedback | Implemented (Phase 03) |
 | Transactions | `DELETE` | `/api/v1/transactions/{id}` | Void transaction (and paired transfer leg) preserving audit history | Implemented (Phase 03) |
 | Transactions | `GET` | `/api/v1/transactions/{id}/history` | Immutable edit/void audit history for transaction | Implemented (Phase 03) |
+| Imports | `POST` | `/api/v1/imports/csv` | Upload & stage CSV statement for review | Implemented (Phase 04) |
+| Imports | `POST` | `/api/v1/imports/pdf` | Upload & parse PDF statement (with OCR fallback) | Implemented (Phase 04) |
+| Imports | `POST` | `/api/v1/imports/receipt` | Upload receipt image for Tesseract OCR extraction | Implemented (Phase 04) |
+| Imports | `GET` | `/api/v1/imports` | List user import history | Implemented (Phase 04) |
+| Imports | `GET` | `/api/v1/imports/{id}` | Get staged import preview, rows & extracted fields | Implemented (Phase 04) |
+| Imports | `PATCH` | `/api/v1/imports/{id}/rows/{row_id}` | Correct or exclude staged row before commit | Implemented (Phase 04) |
+| Imports | `POST` | `/api/v1/imports/{id}/confirm` | Confirm & atomically commit rows via ledger service | Implemented (Phase 04) |
+| Imports | `POST` | `/api/v1/imports/{id}/cancel` | Cancel staged import without mutating ledger | Implemented (Phase 04) |
+| Imports | `GET` | `/api/v1/imports/documents/{doc_id}` | Download owner-only private uploaded document | Implemented (Phase 04) |
 
 ---
 
