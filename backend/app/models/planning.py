@@ -36,7 +36,9 @@ class Budget(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "budgets"
     __table_args__ = (
         CheckConstraint("limit_amount > 0", name="ck_budget_limit_positive"),
-        CheckConstraint("alert_threshold_pct >= 1 AND alert_threshold_pct <= 100", name="ck_budget_alert_pct"),
+        CheckConstraint(
+            "alert_threshold_pct >= 1 AND alert_threshold_pct <= 100", name="ck_budget_alert_pct"
+        ),
         Index("ix_budgets_user_active", "user_id", "is_active"),
     )
 
@@ -106,7 +108,9 @@ class SavingsGoal(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     target_amount: Mapped[Decimal] = mapped_column(MONEY_NUMERIC, nullable=False)
     currency: Mapped[str] = mapped_column(CURRENCY_STR, nullable=False, default="INR")
     target_date: Mapped[date] = mapped_column(Date, nullable=False)
-    planned_monthly_contribution: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
+    planned_monthly_contribution: Mapped[Decimal | None] = mapped_column(
+        MONEY_NUMERIC, nullable=True
+    )
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
 
 

@@ -47,7 +47,9 @@ def create_account(
     )
 
 
-@router.get("/{account_id}", response_model=AccountResponse, summary="Get account and derived balances")
+@router.get(
+    "/{account_id}", response_model=AccountResponse, summary="Get account and derived balances"
+)
 def get_account(
     account_id: uuid.UUID,
     current_user: AuthenticatedUser = Depends(get_current_user),

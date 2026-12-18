@@ -48,7 +48,9 @@ class Settings(BaseSettings):
     password_min_length: int = Field(default=12, ge=10, le=128)
 
     # Database & Cache
-    database_url: str = "postgresql+psycopg://arthiq:CHANGE_ME_POSTGRES_DEV_PASSWORD@localhost:5432/arthiq_dev"
+    database_url: str = (
+        "postgresql+psycopg://arthiq:CHANGE_ME_POSTGRES_DEV_PASSWORD@localhost:5432/arthiq_dev"
+    )
     redis_url: str = "redis://localhost:6379/0"
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_result_backend: str = "redis://localhost:6379/2"
@@ -89,9 +91,13 @@ class Settings(BaseSettings):
             if self.app_debug:
                 raise ValueError("app_debug must be False in staging and production")
             if "CHANGE_ME" in self.jwt_secret_key:
-                raise ValueError("jwt_secret_key must not use placeholder value in staging/production")
+                raise ValueError(
+                    "jwt_secret_key must not use placeholder value in staging/production"
+                )
             if "CHANGE_ME" in self.database_url:
-                raise ValueError("database_url must not use placeholder credentials in staging/production")
+                raise ValueError(
+                    "database_url must not use placeholder credentials in staging/production"
+                )
         return self
 
     @property

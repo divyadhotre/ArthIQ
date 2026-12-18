@@ -106,7 +106,9 @@ class UserRepository:
         )
         self._db.execute(stmt)
 
-    def revoke_all_user_tokens(self, user_id: uuid.UUID, revoked_at: datetime | None = None) -> None:
+    def revoke_all_user_tokens(
+        self, user_id: uuid.UUID, revoked_at: datetime | None = None
+    ) -> None:
         ts = revoked_at or datetime.now(UTC)
         stmt = (
             update(RefreshToken)
@@ -138,7 +140,5 @@ class UserRepository:
         return token
 
     def get_email_verification_by_hash(self, token_hash: str) -> EmailVerificationToken | None:
-        stmt = select(EmailVerificationToken).where(
-            EmailVerificationToken.token_hash == token_hash
-        )
+        stmt = select(EmailVerificationToken).where(EmailVerificationToken.token_hash == token_hash)
         return self._db.scalar(stmt)

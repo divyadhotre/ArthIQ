@@ -33,7 +33,7 @@ from app.models.base import (
 
 
 class AccountType(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """System or user-defined financial account classification (cash, savings, wallet, card, etc.)."""
+    """System or user-defined financial account classification."""
 
     __tablename__ = "account_types"
     __table_args__ = (
@@ -136,7 +136,9 @@ class AccountStatement(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     stated_opening_balance: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
     stated_closing_balance: Mapped[Decimal] = mapped_column(MONEY_NUMERIC, nullable=False)
     computed_closing_balance: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
-    reconciliation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    reconciliation_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="pending"
+    )
     currency: Mapped[str] = mapped_column(CURRENCY_STR, nullable=False, default="INR")
 
 

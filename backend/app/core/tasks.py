@@ -25,14 +25,28 @@ class NotificationDispatcher:
         _ = token
         logger.info(
             "Queued email verification notification",
-            extra={"extra_data": {"template": "email_verification", "recipient_domain": email.split("@")[-1]}},
+            extra={
+                "extra_data": {
+                    "template": "email_verification",
+                    "recipient_domain": email.split("@")[-1],
+                }
+            },
         )
-        return NotificationDispatch(recipient_email=email, template="email_verification", dispatched=True)
+        return NotificationDispatch(
+            recipient_email=email, template="email_verification", dispatched=True
+        )
 
     def dispatch_password_reset(self, email: str, token: str) -> NotificationDispatch:
         _ = token
         logger.info(
             "Queued password reset notification",
-            extra={"extra_data": {"template": "password_reset", "recipient_domain": email.split("@")[-1]}},
+            extra={
+                "extra_data": {
+                    "template": "password_reset",
+                    "recipient_domain": email.split("@")[-1],
+                }
+            },
         )
-        return NotificationDispatch(recipient_email=email, template="password_reset", dispatched=True)
+        return NotificationDispatch(
+            recipient_email=email, template="password_reset", dispatched=True
+        )

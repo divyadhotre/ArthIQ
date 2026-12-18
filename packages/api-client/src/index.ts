@@ -1,7 +1,23 @@
 import type {
+  AccountCreateRequest,
+  AccountListResponse,
+  AccountResponse,
   ApiErrorResponse,
+  AuthTokenResponse,
+  CategoryCreateRequest,
+  CategoryResponse,
   HealthResponse,
+  LoginRequest,
   ReadinessResponse,
+  RegisterRequest,
+  TransactionCreateRequest,
+  TransactionCreateResponse,
+  TransactionListResponse,
+  TransactionResponse,
+  TransactionSummaryResponse,
+  TransactionUpdateRequest,
+  UserMeResponse,
+  UserMeUpdateRequest,
 } from "@arthiq/shared-types";
 
 export class ArthIQApiError extends Error {
@@ -80,5 +96,119 @@ export class ArthIQApiClient {
 
   public getReadiness(): Promise<ReadinessResponse> {
     return this.request<ReadinessResponse>("/health/ready");
+  }
+
+  public register(payload: RegisterRequest): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public login(payload: LoginRequest): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public refresh(refreshToken: string): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+  }
+
+  public getMe(): Promise<UserMeResponse> {
+    return this.request<UserMeResponse>("/users/me");
+  }
+
+  public updateMe(payload: UserMeUpdateRequest): Promise<UserMeResponse> {
+    return this.request<UserMeResponse>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public listAccounts(includeArchived = false): Promise<AccountListResponse> {
+    return this.request<AccountListResponse>(
+      `/accounts?include_archived=${includeArchived ? "true" : "false"}`,
+    );
+  }
+
+  public createAccount(payload: AccountCreateRequest): Promise<AccountResponse> {
+    return this.request<AccountResponse>("/accounts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public listTransactions(query = ""): Promise<TransactionListResponse> {
+    return this.request<TransactionListResponse>(`/transactions${query ? `?${query}` : ""}`);
+  }
+
+  public createTransaction(
+    payload: TransactionCreateRequest,
+    idempotencyKey?: string,
+  ): Promise<TransactionCreateResponse> {
+    const headers: Record<string, string> = {};
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+    return this.request<TransactionCreateResponse>("/transactions", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public getTransactionSummary(query = ""): Promise<TransactionSummaryResponse> {
+    return this.request<TransactionSummaryResponse>(
+      `/transactions/summary${query ? `?${query}` : ""}`,
+    );
+  }
+
+  public updateTransaction(
+    transactionId: string,
+    payload: TransactionUpdateRequest,
+  ): Promise<TransactionResponse> {
+    return this.request<TransactionResponse>(`/transactions/${transactionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public voidTransaction(transactionId: string, reason?: string): Promise<TransactionResponse> {
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : "";
+    return this.request<TransactionResponse>(`/transactions/${transactionId}${qs}`, {
+      method: "DELETE",
+    });
+  }
+
+  public listCategories(): Promise<CategoryResponse[]> {
+    return this.request<CategoryResponse[]>("/transactions/categories");
+  }
+
+  public createCategory(payload: CategoryCreateRequest): Promise<CategoryResponse> {
+    return this.request<CategoryResponse>("/transactions/categories", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public logout(refreshToken?: string, revokeAllSessions = false): Promise<{ message: string }> {
+    return this.request<{ message: string }>("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({
+        refresh_token: refreshToken ?? null,
+        revoke_all_sessions: revokeAllSessions,
+      }),
+    });
+  }
+
+  public archiveAccount(accountId: string): Promise<AccountResponse> {
+    return this.request<AccountResponse>(`/accounts/${accountId}`, {
+      method: "DELETE",
+    });
   }
 }

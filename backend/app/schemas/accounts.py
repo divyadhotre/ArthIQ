@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.money import CurrencyCode, ExactMoney
+
+
+def _validate_non_negative_limit(value: Decimal | None) -> Decimal | None:
+    if value is not None and value < Decimal("0"):
+        raise ValueError("credit_limit must be zero or positive")
+    return value
 
 
 class AccountCreateRequest(BaseModel):
@@ -23,6 +30,11 @@ class AccountCreateRequest(BaseModel):
     credit_limit: ExactMoney | None = None
     notes: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("credit_limit")
+    @classmethod
+    def check_credit_limit(cls, v: Decimal | None) -> Decimal | None:
+        return _validate_non_negative_limit(v)
+
 
 class AccountUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
@@ -30,6 +42,11 @@ class AccountUpdateRequest(BaseModel):
     masked_number: str | None = Field(default=None, max_length=16)
     credit_limit: ExactMoney | None = None
     notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("credit_limit")
+    @classmethod
+    def check_credit_limit(cls, v: Decimal | None) -> Decimal | None:
+        return _validate_non_negative_limit(v)
 
 
 class AccountBalanceResponse(BaseModel):

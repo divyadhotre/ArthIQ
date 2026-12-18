@@ -98,3 +98,16 @@ class TransactionHistoryResponse(BaseModel):
     changed_fields: dict[str, object]
     reason: str | None
     changed_at: datetime
+
+
+class CategoryResponse(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+    kind: Literal["income", "expense", "transfer", "system"]
+    is_system: bool
+
+
+class CategoryCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    kind: Literal["income", "expense", "transfer"] = "expense"

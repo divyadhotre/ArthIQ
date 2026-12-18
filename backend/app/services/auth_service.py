@@ -23,6 +23,7 @@ from app.schemas.auth import (
     RegisterRequest,
     ResetPasswordRequest,
     UserSummary,
+    VerifyEmailRequest,
 )
 from app.security.password import hash_password, validate_password_strength, verify_password
 from app.security.tokens import (
@@ -89,7 +90,9 @@ class AuthService:
                 ip_address=ip_address,
             )
             self._db.commit()
-            raise ConflictError("An account with this email already exists.", error_code="EMAIL_EXISTS")
+            raise ConflictError(
+                "An account with this email already exists.", error_code="EMAIL_EXISTS"
+            )
 
         seed_system_reference_data(self._db)
         user = self._users.create_user_bundle(
@@ -318,11 +321,7 @@ class AuthService:
         )
         token_hash = hash_opaque_token(payload.token, self._settings.jwt_secret_key)
         record = self._users.get_password_reset_by_hash(token_hash)
-        if (
-            record is None
-            or record.used_at is not None
-            or _as_utc(record.expires_at) <= now
-        ):
+        if record is None or record.used_at is not None or _as_utc(record.expires_at) <= now:
             raise DomainValidationError(
                 "Password reset token is invalid or expired.",
                 error_code="INVALID_RESET_TOKEN",
@@ -338,6 +337,38 @@ class AuthService:
         self._audit.record(
             user_id=user.id,
             action="auth.password_reset_completed",
+            resource_type="user",
+            resource_id=str(user.id),
+            request_id=request_id,
+            ip_address=ip_address,
+        )
+        self._db.commit()
+
+    def verify_email(
+        self,
+        payload: VerifyEmailRequest,
+        *,
+        request_id: str | None = None,
+        ip_address: str | None = None,
+    ) -> None:
+        now = datetime.now(UTC)
+        token_hash = hash_opaque_token(payload.token, self._settings.jwt_secret_key)
+        record = self._users.get_email_verification_by_hash(token_hash)
+        if record is None or record.verified_at is not None or _as_utc(record.expires_at) <= now:
+            raise DomainValidationError(
+                "Email verification token is invalid or expired.",
+                error_code="INVALID_VERIFICATION_TOKEN",
+            )
+        user = self._users.get_by_id(record.user_id)
+        if user is None or not user.is_active:
+            raise DomainValidationError(
+                "Account unavailable.", error_code="INVALID_VERIFICATION_TOKEN"
+            )
+        record.verified_at = now
+        user.email_verified_at = now
+        self._audit.record(
+            user_id=user.id,
+            action="auth.email_verified",
             resource_type="user",
             resource_id=str(user.id),
             request_id=request_id,

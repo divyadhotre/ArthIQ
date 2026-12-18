@@ -14,6 +14,8 @@ from app.api.deps import AuthenticatedUser, get_current_user, get_request_id
 from app.core.database import get_db
 from app.schemas.common import TransactionStatus, TransactionType
 from app.schemas.transactions import (
+    CategoryCreateRequest,
+    CategoryResponse,
     TransactionCreateRequest,
     TransactionCreateResponse,
     TransactionHistoryResponse,
@@ -27,17 +29,22 @@ from app.services.transaction_service import TransactionService
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
 
-@router.get("", response_model=TransactionListResponse, summary="List paginated and filtered transactions")
+@router.get(
+    "", response_model=TransactionListResponse, summary="List paginated and filtered transactions"
+)
 def list_transactions(
     account_id: uuid.UUID | None = Query(default=None),
     transaction_type: TransactionType | None = Query(default=None),
     tx_status: TransactionStatus | None = Query(default=None, alias="status"),
     category_id: uuid.UUID | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
     date_from: datetime | None = Query(default=None),
     date_to: datetime | None = Query(default=None),
     min_amount: Decimal | None = Query(default=None),
     max_amount: Decimal | None = Query(default=None),
-    sort_by: Literal["transaction_date", "amount", "created_at"] = Query(default="transaction_date"),
+    sort_by: Literal["transaction_date", "amount", "created_at"] = Query(
+        default="transaction_date"
+    ),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     limit: int = Query(default=25, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -50,6 +57,7 @@ def list_transactions(
         transaction_type=transaction_type.value if transaction_type else None,
         status=tx_status.value if tx_status else None,
         category_id=category_id,
+        search_query=q,
         date_from=date_from,
         date_to=date_to,
         min_amount=min_amount,
@@ -65,7 +73,10 @@ def list_transactions(
     "",
     response_model=TransactionCreateResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a financial transaction (income, expense, transfer, refund, reversal, adjustment)",
+    summary=(
+        "Create a financial transaction "
+        "(income, expense, transfer, refund, reversal, adjustment)"
+    ),
 )
 def create_transaction(
     payload: TransactionCreateRequest,
@@ -121,7 +132,35 @@ def search_transactions(
     )
 
 
-@router.get("/{transaction_id}", response_model=TransactionResponse, summary="Get transaction details")
+@router.get(
+    "/categories",
+    response_model=list[CategoryResponse],
+    summary="List system and user-defined transaction categories",
+)
+def list_categories(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[CategoryResponse]:
+    return TransactionService(db).list_categories(current_user.id)
+
+
+@router.post(
+    "/categories",
+    response_model=CategoryResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a custom user transaction category",
+)
+def create_category(
+    payload: CategoryCreateRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CategoryResponse:
+    return TransactionService(db).create_category(current_user.id, payload)
+
+
+@router.get(
+    "/{transaction_id}", response_model=TransactionResponse, summary="Get transaction details"
+)
 def get_transaction(
     transaction_id: uuid.UUID,
     current_user: AuthenticatedUser = Depends(get_current_user),
@@ -130,7 +169,9 @@ def get_transaction(
     return TransactionService(db).get_transaction(current_user.id, transaction_id)
 
 
-@router.patch("/{transaction_id}", response_model=TransactionResponse, summary="Update transaction metadata")
+@router.patch(
+    "/{transaction_id}", response_model=TransactionResponse, summary="Update transaction metadata"
+)
 def update_transaction(
     transaction_id: uuid.UUID,
     payload: TransactionUpdateRequest,

@@ -77,7 +77,9 @@ class MerchantAlias(Base, UUIDPrimaryKeyMixin):
     """Maps raw bank/UPI narration strings to canonical merchants."""
 
     __tablename__ = "merchant_aliases"
-    __table_args__ = (UniqueConstraint("user_id", "alias_pattern", name="uq_merchant_alias_pattern"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "alias_pattern", name="uq_merchant_alias_pattern"),
+    )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID_TYPE, ForeignKey("users.id", ondelete="CASCADE"), nullable=True
@@ -126,7 +128,9 @@ class TransactionImportRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     row_index: Mapped[int] = mapped_column(Integer, nullable=False)
     row_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
-    raw_payload: Mapped[dict[str, object]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    raw_payload: Mapped[dict[str, object]] = mapped_column(
+        JSON_VARIANT, nullable=False, default=dict
+    )
     parsed_amount: Mapped[Decimal] = mapped_column(MONEY_NUMERIC, nullable=False)
     parsed_currency: Mapped[str] = mapped_column(CURRENCY_STR, nullable=False, default="INR")
     parsed_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -135,7 +139,9 @@ class TransactionImportRow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID_TYPE, ForeignKey("transaction_categories.id", ondelete="SET NULL"), nullable=True
     )
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
-    review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="review_required")
+    review_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="review_required"
+    )
 
 
 class Transaction(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -145,7 +151,8 @@ class Transaction(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_tx_amount_positive"),
         CheckConstraint(
-            "transaction_type IN ('income', 'expense', 'transfer', 'refund', 'reversal', 'adjustment')",
+            "transaction_type IN "
+            "('income', 'expense', 'transfer', 'refund', 'reversal', 'adjustment')",
             name="ck_tx_type",
         ),
         CheckConstraint(
@@ -206,7 +213,9 @@ class TransactionLink(Base, UUIDPrimaryKeyMixin):
 
     __tablename__ = "transaction_links"
     __table_args__ = (
-        UniqueConstraint("source_transaction_id", "target_transaction_id", "link_type", name="uq_tx_link"),
+        UniqueConstraint(
+            "source_transaction_id", "target_transaction_id", "link_type", name="uq_tx_link"
+        ),
         CheckConstraint(
             "link_type IN ('refund_of', 'reversal_of', 'transfer_pair', 'adjustment_for')",
             name="ck_tx_link_type",

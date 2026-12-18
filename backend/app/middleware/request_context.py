@@ -24,7 +24,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         incoming_id = request.headers.get("X-Request-ID")
-        request_id = incoming_id.strip() if incoming_id and incoming_id.strip() else str(uuid.uuid4())
+        request_id = (
+            incoming_id.strip() if incoming_id and incoming_id.strip() else str(uuid.uuid4())
+        )
         token = request_id_ctx.set(request_id)
         start = time.perf_counter()
 

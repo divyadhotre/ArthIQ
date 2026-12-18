@@ -1,4 +1,4 @@
-"""ML Intelligence ORM models: model registry versions, recurring, anomalies, forecasts, feedback."""
+"""ML Intelligence ORM models: registry versions, recurring, anomalies, forecasts, feedback."""
 
 from __future__ import annotations
 

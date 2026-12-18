@@ -13,7 +13,6 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
-    Text,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -36,7 +35,9 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(512), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     profile: Mapped[UserProfile | None] = relationship(
@@ -52,7 +53,9 @@ class UserProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "user_profiles"
     __table_args__ = (
-        CheckConstraint("cycle_start_day >= 1 AND cycle_start_day <= 28", name="ck_cycle_day_range"),
+        CheckConstraint(
+            "cycle_start_day >= 1 AND cycle_start_day <= 28", name="ck_cycle_day_range"
+        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(

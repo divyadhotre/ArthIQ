@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, time
+from datetime import UTC, datetime, time
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -75,7 +75,7 @@ class AccountService:
         )
         account.account_type = account_type
 
-        # Opening balance is recorded as an explicit immutable ledger entry for 100% transaction-derived balances
+        # Record opening balance as an immutable ledger entry for transaction-derived balances
         if payload.opening_balance != Decimal("0.0000"):
             direction = "credit" if payload.opening_balance > Decimal("0") else "debit"
             opening_tx = Transaction(

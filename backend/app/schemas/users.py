@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.money import CurrencyCode
 
@@ -37,3 +38,15 @@ class UserMeUpdateRequest(BaseModel):
     theme_mode: str | None = Field(default=None, pattern="^(light|dark)$")
     ai_copilot_enabled: bool | None = None
     ml_personalization_enabled: bool | None = None
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        try:
+            ZoneInfo(cleaned)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError(f"Unknown IANA timezone: {cleaned!r}") from exc
+        return cleaned
