@@ -48,3 +48,17 @@
 
 - If the external/configured LLM provider is disabled (`LLM_PROVIDER=none`) or unreachable, the `/api/v1/ai/*` endpoint returns a clean `503` / structured fallback directing the user to deterministic Analytics and Simulation views—never fabricating an AI response.
 - Every conversation turn records `tool_calls_audit` (tool name, sanitized parameters, execution time, success/error) for debugging and evaluation (`ai/evaluations/`).
+
+---
+
+## 6. Implemented Agentic Copilot Modules (Prompt 08)
+
+- **LangGraph Orchestration (`ai/graphs/copilot_graph.py`)**: Compiled bounded `StateGraph` (`guardrail_input` -> conditional `blocked_end` / `plan_tools` -> `execute_tools` capped at `MAX_GRAPH_TOOL_CALLS = 4` -> `proposal_builder` -> `synthesize` -> `END`).
+- **Provider Abstraction (`ai/providers/`)**:
+  - `DeterministicGroundedProvider` (`provider="none"`, default offline/CI mode) routing intents to authorised backend tools and strict confirmation-gated `create_budget` proposals without external API keys.
+  - `ExternalHTTPProvider` (`openai`, `gemini`, `anthropic`, `ollama`) with `15s` request timeouts, secret redaction, and structured `429` / `503` / `504` error mapping.
+- **Authorised Tools (`ai/tools/registry.py`)**: Nine read-only tools using Pydantic `extra="forbid"` schemas (`user_id` rejected from model arguments) and runtime `ToolExecutionContext(trusted_user_id, db, currency)`.
+- **Scoped Retrieval (`ai/retrieval/knowledge_retriever.py`)**: Curated product-concept explanations plus strict pre-vectorization tenant-isolated (`owner_user_id == trusted_user_id`) document/note TF-IDF retrieval with explicit `MIN_RETRIEVAL_SCORE = 0.20` abstention.
+- **Guardrails (`ai/guardrails/safety.py`)**: Prompt-injection detection, cross-tenant probe rejection, prohibited bank-password/transfer blocking, `<UNTRUSTED_DATA>` delimiter sanitization, and accidental API-secret scrubbing on outputs.
+- **Consent & Persistence (`backend/app/services/ai_service.py`, `backend/app/api/v1/ai.py`)**: Checks `UserPreference.ai_copilot_enabled` (`403 AI_COPILOT_DISABLED`), stores conversation threads, tool logs, evidence references, and `pending_confirmation` proposals in PostgreSQL (`ai_*` tables), and executes confirmed budget creation only via explicit `POST /api/v1/ai/proposals/{id}/approve`.
+

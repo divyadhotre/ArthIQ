@@ -145,6 +145,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(status_code=422, content=payload.model_dump())
 
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+        payload = ErrorResponse(
+            error=ErrorDetail(
+                code="INTERNAL_ERROR",
+                message="An internal server error occurred.",
+                request_id=request_id_ctx.get(),
+            )
+        )
+        return JSONResponse(status_code=500, content=payload.model_dump())
+
     application.include_router(api_v1_router, prefix=resolved_settings.api_v1_prefix)
     return application
 
