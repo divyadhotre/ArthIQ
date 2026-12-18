@@ -1,6 +1,6 @@
 # ArthIQ — Local Setup and Deployment Guide
 
-**Version**: 1.2 (Prompts 01–05 Integrated Release)
+**Version**: 1.4 (Prompts 01–07 Integrated Release)
 
 ---
 
@@ -11,6 +11,7 @@
 - **Node.js** (`>= 20.11`, verified on Node `v24.15.0` with `npm 11.12.1`)
 - **PostgreSQL** (`>= 16`, verified on PostgreSQL `18.3` via local service/cluster or Docker)
 - **Tesseract OCR** (`>= 5.x`, verified on `v5.4.0.20240606`; configurable via `TESSERACT_CMD` on Windows or system `tesseract` on Linux/Docker)
+- **Android Native Build Requirements**: Java **JDK 17** (Expo SDK 52 / Gradle `8.10.2` does not support JDK 25 bytecode major version 69) and Android SDK (`ANDROID_HOME`)
 - **Docker Desktop / Docker Engine + Docker Compose v2** (optional containerized runtime for PostgreSQL 16 + `pgvector`, Redis 7, backend with `tesseract-ocr`, and web)
 
 ---
@@ -59,6 +60,25 @@ npm run start --workspace @arthiq/web
 Web application runs at `http://127.0.0.1:3000` (with `/api/auth/session` proxying refresh cookies cleanly to `API_INTERNAL_BASE_URL`).
 
 > **Windows Note**: Run `mypy`, `ruff`, `pytest`, and `alembic` via `backend\.venv\Scripts\python.exe -m <module>` when Windows Application Control blocks direct script `.exe` wrappers inside virtual environments.
+
+### Step 3b: Android Workspace Setup & Commands (React Native / Expo SDK 52)
+```bash
+npm install --workspace @arthiq/android --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --include-workspace-root
+npm run typecheck --workspace @arthiq/android
+npm run test --workspace @arthiq/android -- --runInBand
+
+# Local Expo Metro dev server (with EXPO_PUBLIC_API_BASE_URL pointing to backend, e.g. http://10.0.2.2:8000/api/v1):
+cd apps/android
+npx expo start --android
+
+# Bundle export check:
+# Note: On Windows hosts where Application Control blocks node_modules\...\hermesc.exe, pass --no-bytecode for JS export verification:
+npx expo export --platform android --no-bytecode
+
+# Native APK build (requires JDK 17; host JDK 25 hits Gradle 8.10.2 major version 69 limitation):
+npx expo prebuild --platform android --no-install
+cd android && ./gradlew assembleDebug
+```
 
 ### Step 4: Docker Infrastructure (PostgreSQL + pgvector, Redis, Backend, Web)
 From the repository root (requires Docker running):

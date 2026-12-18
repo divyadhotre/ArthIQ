@@ -24,22 +24,22 @@
    backend\.venv\Scripts\python.exe scripts/validate_env.py
    backend\.venv\Scripts\python.exe scripts/verify_contrast.py
    ```
-2. **Backend Static Analysis & 42-Test Pytest Suite (against PostgreSQL)**:
+2. **Backend Static Analysis & 52-Test Pytest Suite (against PostgreSQL & `ml/`)**:
    ```bash
    cd backend
-   .\.venv\Scripts\python.exe -m ruff format --check app tests
-   .\.venv\Scripts\python.exe -m ruff check app tests
-   .\.venv\Scripts\python.exe -m mypy app
+   .\.venv\Scripts\python.exe -m ruff format --check app tests ../ml
+   .\.venv\Scripts\python.exe -m ruff check app tests ../ml
+   .\.venv\Scripts\python.exe -m mypy app ../ml
    $env:ARTHIQ_TEST_DATABASE_URL="postgresql+psycopg://arthiq:arthiq_dev_pass@127.0.0.1:55432/arthiq_test"
    .\.venv\Scripts\python.exe -m pytest -v
    ```
-   Test modules currently verified (`42 passed`):
-   - `test_config.py` (6), `test_health.py` (5), `test_money_and_logging.py` (5), `test_financial_engine.py` (6)
-   - `test_auth_and_users.py` (7), `test_accounts_and_transactions.py` (5), `test_postgres_integration.py` (3)
-   - `test_ingestion_and_ocr.py` (5)
-3. **Frontend TypeScript, Build & Playwright E2E**:
+   Test modules currently verified (`52 passed`):
+   - Backend: `test_config.py` (6), `test_health.py` (5), `test_money_and_logging.py` (5), `test_financial_engine.py` (6), `test_auth_and_users.py` (7), `test_accounts_and_transactions.py` (5), `test_postgres_integration.py` (3), `test_ingestion_and_ocr.py` (5), `test_ml_and_budgets.py` (3)
+   - ML (`ml/tests/`): `test_ml_pipelines.py` (7)
+3. **Frontend & Android TypeScript, Build, Jest & Playwright E2E**:
    ```bash
-   npm run typecheck --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --workspace @arthiq/web
+   npm run typecheck --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --workspace @arthiq/android --workspace @arthiq/web
+   npm run test --workspace @arthiq/android -- --runInBand
    npm run build --workspace @arthiq/web
    npm run test:e2e --workspace @arthiq/web
    ```
