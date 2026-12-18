@@ -37,6 +37,19 @@ OPENAPI_TAGS = [
             "CSV/PDF statement and receipt OCR upload, staging review, and atomic commit."
         ),
     },
+    {
+        "name": "Budgets",
+        "description": (
+            "User-scoped category budgets and active-cycle Decimal expenditure tracking."
+        ),
+    },
+    {
+        "name": "ML Intelligence",
+        "description": (
+            "Categorisation, merchant resolution, anomaly detection, recurring detection, "
+            "forecasting, budget-overrun risk, and behaviour intelligence."
+        ),
+    },
 ]
 
 

@@ -71,6 +71,22 @@ Every non-2xx API error returns a deterministic JSON payload:
 | Imports | `POST` | `/api/v1/imports/{id}/confirm` | Confirm & atomically commit rows via ledger service | Implemented (Phase 04) |
 | Imports | `POST` | `/api/v1/imports/{id}/cancel` | Cancel staged import without mutating ledger | Implemented (Phase 04) |
 | Imports | `GET` | `/api/v1/imports/documents/{doc_id}` | Download owner-only private uploaded document | Implemented (Phase 04) |
+| Budgets | `GET` | `/api/v1/budgets` | List active/inactive budgets with active-cycle Decimal spend | Implemented (Phase 06) |
+| Budgets | `POST` | `/api/v1/budgets` | Create user-scoped category or overall budget | Implemented (Phase 06) |
+| Budgets | `GET` | `/api/v1/budgets/{id}` | Get single budget with utilization and threshold state | Implemented (Phase 06) |
+| Budgets | `PATCH` | `/api/v1/budgets/{id}` | Update budget limit, threshold, or mapped categories | Implemented (Phase 06) |
+| Budgets | `DELETE` | `/api/v1/budgets/{id}` | Safely archive budget (`is_active = false`) | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/status` | Active registered model version, metrics & inference latency telemetry | Implemented (Phase 06) |
+| ML | `POST` | `/api/v1/ml/categorize` | Batch category prediction with confidence, unknown gating & user rules | Implemented (Phase 06) |
+| ML | `POST` | `/api/v1/ml/feedback/category` | Record correction feedback & persist user categorization rule | Implemented (Phase 06) |
+| ML | `POST` | `/api/v1/ml/merchants/resolve` | Resolve raw UPI/bank narration safely without brand collisions | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/anomalies` | Detect unusual spending spikes, category novelty & 24h bursts | Implemented (Phase 06) |
+| ML | `POST` | `/api/v1/ml/anomalies/{id}/resolve` | Dismiss or confirm detected unusual activity + record feedback | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/recurring` | Detect `>= 2` cycle recurring commitments with cadence confidence | Implemented (Phase 06) |
+| ML | `POST` | `/api/v1/ml/recurring/{id}/confirm` | Confirm or dismiss recurring commitment pattern | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/forecast` | Horizon expense forecast (`p10`/`p50`/`p90`) with sufficiency guard | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/budget-overrun` | Budget overrun probability & separated actual vs predicted spend | Implemented (Phase 06) |
+| ML | `GET` | `/api/v1/ml/insights` | 30d category shifts, commitment share, and grounded observations | Implemented (Phase 06) |
 
 ---
 
@@ -78,11 +94,7 @@ Every non-2xx API error returns a deterministic JSON payload:
 
 | Route Group | Prefix | Planned Endpoints (Summary) | Target Phase |
 | :--- | :--- | :--- | :--- |
-| **Imports** | `/api/v1/imports` | `POST /statements`, `POST /receipts`, `GET /jobs`, `GET /jobs/{id}`, `PATCH /jobs/{id}/rows`, `POST /jobs/{id}/commit`, `POST /jobs/{id}/cancel`, `GET /documents/{id}` | Statement/OCR Phase |
-| **Budgets** | `/api/v1/budgets` | `GET /`, `POST /`, `PATCH /{id}`, `DELETE /{id}`, `GET /status` | Planning Phase |
 | **Goals** | `/api/v1/goals` | `GET /`, `POST /`, `PATCH /{id}`, `POST /{id}/contributions`, `DELETE /{id}` | Planning Phase |
-| **Analytics** | `/api/v1/analytics` | `GET /cashflow`, `GET /categories`, `GET /merchants`, `GET /burn-rate` | Planning Phase |
-| **ML** | `/api/v1/ml` | `POST /categorize`, `POST /feedback/category`, `GET /recurring`, `POST /recurring/{id}/confirm`, `GET /anomalies`, `POST /anomalies/{id}/resolve`, `GET /forecast` | ML Phase |
 | **Simulations** | `/api/v1/simulations` | `POST /run`, `GET /`, `GET /{id}`, `DELETE /{id}` | Simulation Phase |
 | **AI Conversations** | `/api/v1/ai` | `POST /conversations`, `GET /conversations`, `POST /conversations/{id}/messages`, `GET /proposals`, `POST /proposals/{id}/approve`, `POST /proposals/{id}/reject` | AI Copilot Phase |
 | **Reports** | `/api/v1/reports` | `POST /export`, `GET /jobs/{id}`, `GET /jobs/{id}/download` | Hardening Phase |

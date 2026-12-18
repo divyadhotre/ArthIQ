@@ -40,6 +40,7 @@ class TransactionUpdateRequest(BaseModel):
     user_confirmed: bool | None = None
     notes: str | None = Field(default=None, max_length=1000)
     reason: str | None = Field(default=None, max_length=240)
+    expected_updated_at: datetime | None = None
 
 
 class TransactionResponse(BaseModel):
