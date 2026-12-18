@@ -256,6 +256,7 @@ export interface TransactionUpdateRequest {
   user_confirmed?: boolean | null;
   notes?: string | null;
   reason?: string | null;
+  expected_updated_at?: string | null;
 }
 
 // --- Imports & Document Ingestion (Prompt 04) ---
@@ -350,4 +351,247 @@ export interface ImportConfirmResponse {
   import_job: ImportJobSummaryResponse;
   committed_transaction_ids: string[];
   skipped_count: number;
+}
+
+// --- Budgets (Planning Foundation) ---
+
+export type BudgetPeriodType = "monthly" | "weekly";
+
+export interface BudgetCreateRequest {
+  name: string;
+  limit_amount: DecimalMoneyString;
+  currency?: CurrencyCode;
+  period_type?: BudgetPeriodType;
+  alert_threshold_pct?: number;
+  category_ids?: string[];
+}
+
+export interface BudgetUpdateRequest {
+  name?: string | null;
+  limit_amount?: DecimalMoneyString | null;
+  alert_threshold_pct?: number | null;
+  is_active?: boolean | null;
+  category_ids?: string[] | null;
+}
+
+export interface BudgetResponse {
+  id: string;
+  name: string;
+  period_type: BudgetPeriodType | string;
+  limit_amount: DecimalMoneyString;
+  currency: CurrencyCode;
+  alert_threshold_pct: number;
+  is_active: boolean;
+  category_ids: string[];
+  period_start: string;
+  period_end: string;
+  spent_amount: DecimalMoneyString;
+  remaining_amount: DecimalMoneyString;
+  utilization_pct: DecimalMoneyString;
+  is_alert_triggered: boolean;
+  is_exceeded: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BudgetListResponse {
+  items: BudgetResponse[];
+  total: number;
+}
+
+// --- ML Intelligence Engine ---
+
+export interface CategorizeItemInput {
+  client_ref?: string | null;
+  description: string;
+  merchant_name?: string | null;
+  transaction_type?: TransactionType;
+  amount?: DecimalMoneyString;
+}
+
+export interface CategorizeRequest {
+  items: CategorizeItemInput[];
+  confidence_threshold?: number;
+}
+
+export interface CategoryAlternativeResponse {
+  category_id: string | null;
+  category_slug: string;
+  category_name: string;
+  confidence: number;
+}
+
+export interface CategorizePredictionResponse {
+  client_ref: string | null;
+  predicted_category_id: string | null;
+  predicted_category_slug: string | null;
+  predicted_category_name: string | null;
+  confidence: number;
+  is_unknown: boolean;
+  source: string;
+  normalized_text: string;
+  top_alternatives: CategoryAlternativeResponse[];
+  explanation: string;
+  model_version: string;
+}
+
+export interface CategorizeBatchResponse {
+  predictions: CategorizePredictionResponse[];
+  model_version: string;
+}
+
+export interface CategoryFeedbackRequest {
+  transaction_id?: string | null;
+  description?: string | null;
+  merchant_name?: string | null;
+  corrected_category_id: string;
+  create_rule?: boolean;
+  rule_pattern?: string | null;
+  reason?: string | null;
+}
+
+export interface CategoryFeedbackResponse {
+  transaction_updated: boolean;
+  rule_created: boolean;
+  rule_id: string | null;
+  corrected_category_id: string;
+  corrected_category_slug: string;
+  message: string;
+}
+
+export interface MerchantResolveResponse {
+  raw_text: string;
+  canonical_name: string | null;
+  normalized_key: string;
+  matched_merchant_id: string | null;
+  confidence: number;
+  match_source: string;
+  explanation: string;
+}
+
+export interface AnomalyItemResponse {
+  id: string;
+  transaction_id: string;
+  transaction_date: string;
+  description: string;
+  merchant_name: string | null;
+  category_slug: string | null;
+  amount: DecimalMoneyString;
+  currency: CurrencyCode;
+  severity: "low" | "medium" | "high";
+  score: number;
+  reason_codes: string[];
+  resolution_status: string;
+  explanation: string;
+}
+
+export interface AnomalyListResponse {
+  data_sufficiency: string;
+  analyzed_count: number;
+  items: AnomalyItemResponse[];
+  message: string;
+}
+
+export interface RecurringPatternResponse {
+  id: string;
+  merchant_id: string | null;
+  label: string;
+  cadence: string;
+  expected_amount: DecimalMoneyString;
+  currency: CurrencyCode;
+  next_expected_date: string | null;
+  confidence: number;
+  status: string;
+  occurrence_count: number;
+  explanation: string;
+}
+
+export interface RecurringListResponse {
+  items: RecurringPatternResponse[];
+  total: number;
+}
+
+export interface ForecastPointResponse {
+  forecast_date: string;
+  p10_expense: DecimalMoneyString;
+  p50_expense: DecimalMoneyString;
+  p90_expense: DecimalMoneyString;
+  recurring_component: DecimalMoneyString;
+  discretionary_component: DecimalMoneyString;
+}
+
+export interface ExpenseForecastResponse {
+  currency: CurrencyCode;
+  horizon_days: number;
+  data_sufficiency: string;
+  history_days: number;
+  active_expense_days: number;
+  model_version: string;
+  predicted_total_p10: DecimalMoneyString;
+  predicted_total_p50: DecimalMoneyString;
+  predicted_total_p90: DecimalMoneyString;
+  backtest_daily_mae: DecimalMoneyString | null;
+  warning: string | null;
+  explanation: string;
+  daily_points: ForecastPointResponse[];
+}
+
+export interface BudgetOverrunItemResponse {
+  budget_id: string;
+  budget_name: string;
+  currency: CurrencyCode;
+  limit_amount: DecimalMoneyString;
+  actual_spent_to_date: DecimalMoneyString;
+  upcoming_recurring_amount: DecimalMoneyString;
+  predicted_remaining_discretionary: DecimalMoneyString;
+  projected_total_spend: DecimalMoneyString;
+  projected_variance: DecimalMoneyString;
+  overrun_probability: number;
+  risk_level: "on_track" | "watch" | "high_risk" | "exceeded";
+  explanation: string;
+}
+
+export interface BudgetOverrunResponse {
+  items: BudgetOverrunItemResponse[];
+  total: number;
+}
+
+export interface CategoryBehaviourTrendResponse {
+  category_slug: string;
+  category_name: string;
+  current_window_spend: DecimalMoneyString;
+  previous_window_spend: DecimalMoneyString;
+  delta_amount: DecimalMoneyString;
+  delta_pct: DecimalMoneyString | null;
+  share_of_expense_pct: DecimalMoneyString;
+}
+
+export interface SpendingRecommendationResponse {
+  code: string;
+  title: string;
+  detail: string;
+  estimated_monthly_impact: DecimalMoneyString | null;
+  currency: CurrencyCode;
+}
+
+export interface SpendingBehaviourResponse {
+  currency: CurrencyCode;
+  data_sufficiency: string;
+  current_30d_expense: DecimalMoneyString;
+  previous_30d_expense: DecimalMoneyString;
+  current_30d_income: DecimalMoneyString;
+  recurring_commitment_total: DecimalMoneyString;
+  recurring_share_of_expense_pct: DecimalMoneyString;
+  weekend_share_pct: DecimalMoneyString;
+  category_trends: CategoryBehaviourTrendResponse[];
+  recommendations: SpendingRecommendationResponse[];
+}
+
+export interface MLStatusResponse {
+  active_model_name: string;
+  active_model_version: string | null;
+  dataset_manifest_hash: string | null;
+  feature_schema_version: string | null;
+  registered_metrics: Record<string, unknown>;
+  monitoring: Record<string, unknown>;
 }

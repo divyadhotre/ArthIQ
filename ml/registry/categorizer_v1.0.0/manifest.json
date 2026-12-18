@@ -1,0 +1,23 @@
+{
+  "model_name": "transaction_categorizer",
+  "version": "1.0.0",
+  "trained_at": "2026-12-18T15:10:44.286611+00:00",
+  "dataset_manifest_hash": "104d5994abd19d1559ce0ed58318dbab23a580d43e24e7b0193697c400979b8f",
+  "feature_schema_version": "1.0.0",
+  "artifact_sha256": "0c39c8ad1dbb6f1545c2066dae2f5433c79013180635bba53c672e3593065371",
+  "artifact_relative_path": "artifacts/transaction_categorizer_v1.0.0.joblib",
+  "metrics": {
+    "sample_count": 110,
+    "class_count": 11,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "top2_accuracy": 1.0,
+    "holdout_log_loss": 0.1293,
+    "mean_confidence": 0.8816,
+    "train_samples": 440,
+    "holdout_samples": 110,
+    "seed": 20261218,
+    "dataset_type": "synthetic_indian_ledger_benchmark"
+  }
+}

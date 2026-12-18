@@ -426,6 +426,21 @@ class TransactionService:
             raise NotFoundError("Transaction not found.")
         if tx.status == TransactionStatus.VOIDED.value:
             raise DomainValidationError("Voided transactions cannot be modified.")
+        if payload.expected_updated_at is not None:
+            server_ts = _to_utc(tx.updated_at)
+            expected_ts = _to_utc(payload.expected_updated_at)
+            if abs((server_ts - expected_ts).total_seconds()) > 0.001:
+                raise ConflictError(
+                    "Transaction was updated on the server after your last sync.",
+                    error_code="CONFLICT_STALE_UPDATE",
+                    details=[
+                        {
+                            "transaction_id": str(tx.id),
+                            "server_updated_at": server_ts.isoformat(),
+                            "expected_updated_at": expected_ts.isoformat(),
+                        }
+                    ],
+                )
 
         diff: dict[str, object] = {}
         if payload.category_id is not None and payload.category_id != tx.category_id:

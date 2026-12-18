@@ -2,10 +2,21 @@ import type {
   AccountCreateRequest,
   AccountListResponse,
   AccountResponse,
+  AnomalyListResponse,
   ApiErrorResponse,
   AuthTokenResponse,
+  BudgetCreateRequest,
+  BudgetListResponse,
+  BudgetOverrunResponse,
+  BudgetResponse,
+  BudgetUpdateRequest,
+  CategorizeBatchResponse,
+  CategorizeRequest,
   CategoryCreateRequest,
+  CategoryFeedbackRequest,
+  CategoryFeedbackResponse,
   CategoryResponse,
+  ExpenseForecastResponse,
   HealthResponse,
   ImportBatchDetailResponse,
   ImportConfirmRequest,
@@ -15,8 +26,12 @@ import type {
   ImportRowResponse,
   ImportRowUpdateRequest,
   LoginRequest,
+  MerchantResolveResponse,
+  MLStatusResponse,
   ReadinessResponse,
+  RecurringListResponse,
   RegisterRequest,
+  SpendingBehaviourResponse,
   TransactionCreateRequest,
   TransactionCreateResponse,
   TransactionListResponse,
@@ -31,13 +46,21 @@ export class ArthIQApiError extends Error {
   public readonly status: number;
   public readonly code: string;
   public readonly requestId: string | null;
+  public readonly details: Record<string, unknown>[];
 
-  constructor(status: number, code: string, message: string, requestId: string | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    requestId: string | null = null,
+    details: Record<string, unknown>[] = [],
+  ) {
     super(message);
     this.name = "ArthIQApiError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
+    this.details = details;
   }
 }
 
@@ -92,6 +115,7 @@ export class ArthIQApiClient {
         parsed?.error?.code ?? `HTTP_${response.status}`,
         parsed?.error?.message ?? response.statusText,
         parsed?.error?.request_id ?? null,
+        parsed?.error?.details ?? [],
       );
     }
 
@@ -294,5 +318,119 @@ export class ArthIQApiClient {
       throw new ArthIQApiError(response.status, `HTTP_${response.status}`, response.statusText);
     }
     return response.blob();
+  }
+
+  public getTransaction(transactionId: string): Promise<TransactionResponse> {
+    return this.request<TransactionResponse>(`/transactions/${transactionId}`);
+  }
+
+  // --- Budgets ---
+
+  public listBudgets(includeInactive = false): Promise<BudgetListResponse> {
+    return this.request<BudgetListResponse>(
+      `/budgets?include_inactive=${includeInactive ? "true" : "false"}`,
+    );
+  }
+
+  public createBudget(payload: BudgetCreateRequest): Promise<BudgetResponse> {
+    return this.request<BudgetResponse>("/budgets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public updateBudget(budgetId: string, payload: BudgetUpdateRequest): Promise<BudgetResponse> {
+    return this.request<BudgetResponse>(`/budgets/${budgetId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public archiveBudget(budgetId: string): Promise<BudgetResponse> {
+    return this.request<BudgetResponse>(`/budgets/${budgetId}`, {
+      method: "DELETE",
+    });
+  }
+
+  // --- ML Intelligence ---
+
+  public getMLStatus(): Promise<MLStatusResponse> {
+    return this.request<MLStatusResponse>("/ml/status");
+  }
+
+  public categorizeTransactions(payload: CategorizeRequest): Promise<CategorizeBatchResponse> {
+    return this.request<CategorizeBatchResponse>("/ml/categorize", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public submitCategoryFeedback(
+    payload: CategoryFeedbackRequest,
+  ): Promise<CategoryFeedbackResponse> {
+    return this.request<CategoryFeedbackResponse>("/ml/feedback/category", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public resolveMerchant(rawText: string): Promise<MerchantResolveResponse> {
+    return this.request<MerchantResolveResponse>("/ml/merchants/resolve", {
+      method: "POST",
+      body: JSON.stringify({ raw_text: rawText }),
+    });
+  }
+
+  public listAnomalies(currency = "INR", lookbackDays = 90): Promise<AnomalyListResponse> {
+    return this.request<AnomalyListResponse>(
+      `/ml/anomalies?currency=${encodeURIComponent(currency)}&lookback_days=${lookbackDays}`,
+    );
+  }
+
+  public resolveAnomaly(
+    anomalyId: string,
+    resolutionStatus: "open" | "confirmed_unusual" | "dismissed",
+    notes?: string,
+  ): Promise<{ id: string; resolution_status: string }> {
+    return this.request<{ id: string; resolution_status: string }>(
+      `/ml/anomalies/${anomalyId}/resolve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ resolution_status: resolutionStatus, notes: notes ?? null }),
+      },
+    );
+  }
+
+  public listRecurring(currency = "INR"): Promise<RecurringListResponse> {
+    return this.request<RecurringListResponse>(
+      `/ml/recurring?currency=${encodeURIComponent(currency)}`,
+    );
+  }
+
+  public confirmRecurring(
+    patternId: string,
+    status: "confirmed" | "dismissed" | "detected",
+    notes?: string,
+  ): Promise<{ id: string; status: string }> {
+    return this.request<{ id: string; status: string }>(`/ml/recurring/${patternId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ status, notes: notes ?? null }),
+    });
+  }
+
+  public getExpenseForecast(currency = "INR", horizonDays = 30): Promise<ExpenseForecastResponse> {
+    return this.request<ExpenseForecastResponse>(
+      `/ml/forecast?currency=${encodeURIComponent(currency)}&horizon_days=${horizonDays}`,
+    );
+  }
+
+  public getBudgetOverruns(): Promise<BudgetOverrunResponse> {
+    return this.request<BudgetOverrunResponse>("/ml/budget-overrun");
+  }
+
+  public getSpendingInsights(currency = "INR"): Promise<SpendingBehaviourResponse> {
+    return this.request<SpendingBehaviourResponse>(
+      `/ml/insights?currency=${encodeURIComponent(currency)}`,
+    );
   }
 }

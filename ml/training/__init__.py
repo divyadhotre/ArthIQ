@@ -1,1 +1,1 @@
-"""Reproducible training entrypoints (Phase 06-07)."""
+"""ML training module (run via `python -m ml.training.train_categorizer`)."""

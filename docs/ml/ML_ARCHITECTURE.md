@@ -1,7 +1,15 @@
 # ArthIQ — Machine Learning Architecture
 
-**Version**: 1.0 (Phase 01 Baseline)
-**Scope**: Transaction Categorization, Recurring Obligation Detection, Anomaly Detection, Cash-Flow Forecasting
+**Version**: 1.2 (Implemented ML Intelligence Engine)
+**Scope**: Transaction Categorization, Merchant Resolution, Anomaly Detection, Recurring Obligation Detection, Expense Forecasting, Budget-Overrun Risk, and Spending Behaviour Intelligence
+
+---
+
+## 0. Verified Runtime Compatibility Note (Python 3.14 Windows)
+
+- Verified native imports in `backend/.venv` (Python `3.14.4`): `numpy==2.5.5`, `pandas==2.3.3`, `scipy==1.17.1`, `scikit-learn==1.8.0`, `joblib==1.6.0`.
+- `scikit-learn==1.10.0` (`_cyutility.pyd`) and `scipy==1.18.1` (`levyst.pyd`) were rejected by host Windows Application Control (`ImportError: An Application Control policy has blocked this file`); `1.8.0` + `1.17.1` load cleanly and are pinned in `backend/requirements.txt`.
+- Holdout metrics saved in `ml/registry/categorizer_v1.0.0/manifest.json` (`110` stratified holdout samples, `dataset_type="synthetic_indian_ledger_benchmark"`) represent **synthetic seeded evaluation** only — never presented as live production accuracy.
 
 ---
 

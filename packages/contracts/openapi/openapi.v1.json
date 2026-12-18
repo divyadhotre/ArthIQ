@@ -380,6 +380,165 @@
         "title": "AccountUpdateRequest",
         "type": "object"
       },
+      "AnomalyItemResponse": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "category_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Slug"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merchant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Name"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "resolution_status": {
+            "title": "Resolution Status",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "transaction_date": {
+            "format": "date-time",
+            "title": "Transaction Date",
+            "type": "string"
+          },
+          "transaction_id": {
+            "format": "uuid",
+            "title": "Transaction Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "transaction_id",
+          "transaction_date",
+          "description",
+          "merchant_name",
+          "category_slug",
+          "amount",
+          "currency",
+          "severity",
+          "score",
+          "reason_codes",
+          "resolution_status",
+          "explanation"
+        ],
+        "title": "AnomalyItemResponse",
+        "type": "object"
+      },
+      "AnomalyListResponse": {
+        "properties": {
+          "analyzed_count": {
+            "title": "Analyzed Count",
+            "type": "integer"
+          },
+          "data_sufficiency": {
+            "title": "Data Sufficiency",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_sufficiency",
+          "analyzed_count",
+          "items",
+          "message"
+        ],
+        "title": "AnomalyListResponse",
+        "type": "object"
+      },
+      "AnomalyResolveRequest": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "resolution_status": {
+            "enum": [
+              "open",
+              "confirmed_unusual",
+              "dismissed"
+            ],
+            "title": "Resolution Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution_status"
+        ],
+        "title": "AnomalyResolveRequest",
+        "type": "object"
+      },
       "AuthTokenResponse": {
         "properties": {
           "access_token": {
@@ -505,6 +664,637 @@
         "title": "Body_upload_receipt_image_api_v1_imports_receipt_post",
         "type": "object"
       },
+      "BudgetCreateRequest": {
+        "properties": {
+          "alert_threshold_pct": {
+            "default": 80,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Alert Threshold Pct",
+            "type": "integer"
+          },
+          "category_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Category Ids",
+            "type": "array"
+          },
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "limit_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Limit Amount"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "period_type": {
+            "default": "monthly",
+            "enum": [
+              "monthly",
+              "weekly"
+            ],
+            "title": "Period Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "limit_amount"
+        ],
+        "title": "BudgetCreateRequest",
+        "type": "object"
+      },
+      "BudgetListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "BudgetListResponse",
+        "type": "object"
+      },
+      "BudgetOverrunItemResponse": {
+        "properties": {
+          "actual_spent_to_date": {
+            "title": "Actual Spent To Date",
+            "type": "string"
+          },
+          "budget_id": {
+            "format": "uuid",
+            "title": "Budget Id",
+            "type": "string"
+          },
+          "budget_name": {
+            "title": "Budget Name",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "limit_amount": {
+            "title": "Limit Amount",
+            "type": "string"
+          },
+          "overrun_probability": {
+            "title": "Overrun Probability",
+            "type": "number"
+          },
+          "predicted_remaining_discretionary": {
+            "title": "Predicted Remaining Discretionary",
+            "type": "string"
+          },
+          "projected_total_spend": {
+            "title": "Projected Total Spend",
+            "type": "string"
+          },
+          "projected_variance": {
+            "title": "Projected Variance",
+            "type": "string"
+          },
+          "risk_level": {
+            "enum": [
+              "on_track",
+              "watch",
+              "high_risk",
+              "exceeded"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "upcoming_recurring_amount": {
+            "title": "Upcoming Recurring Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget_id",
+          "budget_name",
+          "currency",
+          "limit_amount",
+          "actual_spent_to_date",
+          "upcoming_recurring_amount",
+          "predicted_remaining_discretionary",
+          "projected_total_spend",
+          "projected_variance",
+          "overrun_probability",
+          "risk_level",
+          "explanation"
+        ],
+        "title": "BudgetOverrunItemResponse",
+        "type": "object"
+      },
+      "BudgetOverrunResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetOverrunItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "BudgetOverrunResponse",
+        "type": "object"
+      },
+      "BudgetResponse": {
+        "properties": {
+          "alert_threshold_pct": {
+            "title": "Alert Threshold Pct",
+            "type": "integer"
+          },
+          "category_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Category Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_alert_triggered": {
+            "title": "Is Alert Triggered",
+            "type": "boolean"
+          },
+          "is_exceeded": {
+            "title": "Is Exceeded",
+            "type": "boolean"
+          },
+          "limit_amount": {
+            "title": "Limit Amount",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_type": {
+            "title": "Period Type",
+            "type": "string"
+          },
+          "remaining_amount": {
+            "title": "Remaining Amount",
+            "type": "string"
+          },
+          "spent_amount": {
+            "title": "Spent Amount",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "utilization_pct": {
+            "title": "Utilization Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "period_type",
+          "limit_amount",
+          "currency",
+          "alert_threshold_pct",
+          "is_active",
+          "category_ids",
+          "period_start",
+          "period_end",
+          "spent_amount",
+          "remaining_amount",
+          "utilization_pct",
+          "is_alert_triggered",
+          "is_exceeded",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BudgetResponse",
+        "type": "object"
+      },
+      "BudgetUpdateRequest": {
+        "properties": {
+          "alert_threshold_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Threshold Pct"
+          },
+          "category_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Ids"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "limit_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Amount"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "BudgetUpdateRequest",
+        "type": "object"
+      },
+      "CategorizeBatchResponse": {
+        "properties": {
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/CategorizePredictionResponse"
+            },
+            "title": "Predictions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "predictions",
+          "model_version"
+        ],
+        "title": "CategorizeBatchResponse",
+        "type": "object"
+      },
+      "CategorizeItemInput": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.0000",
+            "title": "Amount"
+          },
+          "client_ref": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ref"
+          },
+          "description": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "merchant_name": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Name"
+          },
+          "transaction_type": {
+            "$ref": "#/components/schemas/TransactionType",
+            "default": "expense"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "CategorizeItemInput",
+        "type": "object"
+      },
+      "CategorizePredictionResponse": {
+        "properties": {
+          "client_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ref"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "is_unknown": {
+            "title": "Is Unknown",
+            "type": "boolean"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "normalized_text": {
+            "title": "Normalized Text",
+            "type": "string"
+          },
+          "predicted_category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Category Id"
+          },
+          "predicted_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Category Name"
+          },
+          "predicted_category_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Category Slug"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "top_alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAlternativeSchema"
+            },
+            "title": "Top Alternatives",
+            "type": "array"
+          }
+        },
+        "required": [
+          "client_ref",
+          "predicted_category_id",
+          "predicted_category_slug",
+          "predicted_category_name",
+          "confidence",
+          "is_unknown",
+          "source",
+          "normalized_text",
+          "top_alternatives",
+          "explanation",
+          "model_version"
+        ],
+        "title": "CategorizePredictionResponse",
+        "type": "object"
+      },
+      "CategorizeRequest": {
+        "properties": {
+          "confidence_threshold": {
+            "default": 0.42,
+            "maximum": 0.95,
+            "minimum": 0.1,
+            "title": "Confidence Threshold",
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CategorizeItemInput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CategorizeRequest",
+        "type": "object"
+      },
+      "CategoryAlternativeSchema": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "title": "Category Name",
+            "type": "string"
+          },
+          "category_slug": {
+            "title": "Category Slug",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          }
+        },
+        "required": [
+          "category_id",
+          "category_slug",
+          "category_name",
+          "confidence"
+        ],
+        "title": "CategoryAlternativeSchema",
+        "type": "object"
+      },
+      "CategoryBehaviourTrendResponse": {
+        "properties": {
+          "category_name": {
+            "title": "Category Name",
+            "type": "string"
+          },
+          "category_slug": {
+            "title": "Category Slug",
+            "type": "string"
+          },
+          "current_window_spend": {
+            "title": "Current Window Spend",
+            "type": "string"
+          },
+          "delta_amount": {
+            "title": "Delta Amount",
+            "type": "string"
+          },
+          "delta_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Pct"
+          },
+          "previous_window_spend": {
+            "title": "Previous Window Spend",
+            "type": "string"
+          },
+          "share_of_expense_pct": {
+            "title": "Share Of Expense Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_slug",
+          "category_name",
+          "current_window_spend",
+          "previous_window_spend",
+          "delta_amount",
+          "delta_pct",
+          "share_of_expense_pct"
+        ],
+        "title": "CategoryBehaviourTrendResponse",
+        "type": "object"
+      },
       "CategoryCreateRequest": {
         "properties": {
           "kind": {
@@ -528,6 +1318,132 @@
           "name"
         ],
         "title": "CategoryCreateRequest",
+        "type": "object"
+      },
+      "CategoryFeedbackRequest": {
+        "properties": {
+          "corrected_category_id": {
+            "format": "uuid",
+            "title": "Corrected Category Id",
+            "type": "string"
+          },
+          "create_rule": {
+            "default": true,
+            "title": "Create Rule",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "merchant_name": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule_pattern": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Pattern"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          }
+        },
+        "required": [
+          "corrected_category_id"
+        ],
+        "title": "CategoryFeedbackRequest",
+        "type": "object"
+      },
+      "CategoryFeedbackResponse": {
+        "properties": {
+          "corrected_category_id": {
+            "format": "uuid",
+            "title": "Corrected Category Id",
+            "type": "string"
+          },
+          "corrected_category_slug": {
+            "title": "Corrected Category Slug",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_created": {
+            "title": "Rule Created",
+            "type": "boolean"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "transaction_updated": {
+            "title": "Transaction Updated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "transaction_updated",
+          "rule_created",
+          "rule_id",
+          "corrected_category_id",
+          "corrected_category_slug",
+          "message"
+        ],
+        "title": "CategoryFeedbackResponse",
         "type": "object"
       },
       "CategoryResponse": {
@@ -599,6 +1515,96 @@
         "title": "DependencyStatus",
         "type": "object"
       },
+      "ExpenseForecastResponse": {
+        "properties": {
+          "active_expense_days": {
+            "title": "Active Expense Days",
+            "type": "integer"
+          },
+          "backtest_daily_mae": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Daily Mae"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "daily_points": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointResponse"
+            },
+            "title": "Daily Points",
+            "type": "array"
+          },
+          "data_sufficiency": {
+            "title": "Data Sufficiency",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "history_days": {
+            "title": "History Days",
+            "type": "integer"
+          },
+          "horizon_days": {
+            "title": "Horizon Days",
+            "type": "integer"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "predicted_total_p10": {
+            "title": "Predicted Total P10",
+            "type": "string"
+          },
+          "predicted_total_p50": {
+            "title": "Predicted Total P50",
+            "type": "string"
+          },
+          "predicted_total_p90": {
+            "title": "Predicted Total P90",
+            "type": "string"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "currency",
+          "horizon_days",
+          "data_sufficiency",
+          "history_days",
+          "active_expense_days",
+          "model_version",
+          "predicted_total_p10",
+          "predicted_total_p50",
+          "predicted_total_p90",
+          "backtest_daily_mae",
+          "warning",
+          "explanation",
+          "daily_points"
+        ],
+        "title": "ExpenseForecastResponse",
+        "type": "object"
+      },
       "ExtractedFieldResponse": {
         "properties": {
           "confidence": {
@@ -620,6 +1626,45 @@
           "confidence"
         ],
         "title": "ExtractedFieldResponse",
+        "type": "object"
+      },
+      "ForecastPointResponse": {
+        "properties": {
+          "discretionary_component": {
+            "title": "Discretionary Component",
+            "type": "string"
+          },
+          "forecast_date": {
+            "format": "date",
+            "title": "Forecast Date",
+            "type": "string"
+          },
+          "p10_expense": {
+            "title": "P10 Expense",
+            "type": "string"
+          },
+          "p50_expense": {
+            "title": "P50 Expense",
+            "type": "string"
+          },
+          "p90_expense": {
+            "title": "P90 Expense",
+            "type": "string"
+          },
+          "recurring_component": {
+            "title": "Recurring Component",
+            "type": "string"
+          }
+        },
+        "required": [
+          "forecast_date",
+          "p10_expense",
+          "p50_expense",
+          "p90_expense",
+          "recurring_component",
+          "discretionary_component"
+        ],
+        "title": "ForecastPointResponse",
         "type": "object"
       },
       "ForgotPasswordRequest": {
@@ -1358,6 +2403,140 @@
         "title": "LogoutRequest",
         "type": "object"
       },
+      "MLStatusResponse": {
+        "properties": {
+          "active_model_name": {
+            "title": "Active Model Name",
+            "type": "string"
+          },
+          "active_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Model Version"
+          },
+          "dataset_manifest_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Manifest Hash"
+          },
+          "feature_schema_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Schema Version"
+          },
+          "monitoring": {
+            "additionalProperties": true,
+            "title": "Monitoring",
+            "type": "object"
+          },
+          "registered_metrics": {
+            "additionalProperties": true,
+            "title": "Registered Metrics",
+            "type": "object"
+          }
+        },
+        "required": [
+          "active_model_name",
+          "active_model_version",
+          "dataset_manifest_hash",
+          "feature_schema_version",
+          "registered_metrics",
+          "monitoring"
+        ],
+        "title": "MLStatusResponse",
+        "type": "object"
+      },
+      "MerchantResolveRequest": {
+        "properties": {
+          "raw_text": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Raw Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw_text"
+        ],
+        "title": "MerchantResolveRequest",
+        "type": "object"
+      },
+      "MerchantResolveResponse": {
+        "properties": {
+          "canonical_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Name"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "match_source": {
+            "title": "Match Source",
+            "type": "string"
+          },
+          "matched_merchant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Merchant Id"
+          },
+          "normalized_key": {
+            "title": "Normalized Key",
+            "type": "string"
+          },
+          "raw_text": {
+            "title": "Raw Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw_text",
+          "canonical_name",
+          "normalized_key",
+          "matched_merchant_id",
+          "confidence",
+          "match_source",
+          "explanation"
+        ],
+        "title": "MerchantResolveResponse",
+        "type": "object"
+      },
       "MessageResponse": {
         "properties": {
           "message": {
@@ -1401,6 +2580,137 @@
           "timestamp"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "RecurringConfirmRequest": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "dismissed",
+              "detected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RecurringConfirmRequest",
+        "type": "object"
+      },
+      "RecurringListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringPatternResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "RecurringListResponse",
+        "type": "object"
+      },
+      "RecurringPatternResponse": {
+        "properties": {
+          "cadence": {
+            "title": "Cadence",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "expected_amount": {
+            "title": "Expected Amount",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Id"
+          },
+          "next_expected_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Expected Date"
+          },
+          "occurrence_count": {
+            "title": "Occurrence Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "merchant_id",
+          "label",
+          "cadence",
+          "expected_amount",
+          "currency",
+          "next_expected_date",
+          "confidence",
+          "status",
+          "occurrence_count",
+          "explanation"
+        ],
+        "title": "RecurringPatternResponse",
         "type": "object"
       },
       "RefreshTokenRequest": {
@@ -1476,6 +2786,110 @@
           "new_password"
         ],
         "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "SpendingBehaviourResponse": {
+        "properties": {
+          "category_trends": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryBehaviourTrendResponse"
+            },
+            "title": "Category Trends",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "current_30d_expense": {
+            "title": "Current 30D Expense",
+            "type": "string"
+          },
+          "current_30d_income": {
+            "title": "Current 30D Income",
+            "type": "string"
+          },
+          "data_sufficiency": {
+            "title": "Data Sufficiency",
+            "type": "string"
+          },
+          "previous_30d_expense": {
+            "title": "Previous 30D Expense",
+            "type": "string"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/SpendingRecommendationResponse"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "recurring_commitment_total": {
+            "title": "Recurring Commitment Total",
+            "type": "string"
+          },
+          "recurring_share_of_expense_pct": {
+            "title": "Recurring Share Of Expense Pct",
+            "type": "string"
+          },
+          "weekend_share_pct": {
+            "title": "Weekend Share Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "data_sufficiency",
+          "current_30d_expense",
+          "previous_30d_expense",
+          "current_30d_income",
+          "recurring_commitment_total",
+          "recurring_share_of_expense_pct",
+          "weekend_share_pct",
+          "category_trends",
+          "recommendations"
+        ],
+        "title": "SpendingBehaviourResponse",
+        "type": "object"
+      },
+      "SpendingRecommendationResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "estimated_monthly_impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Monthly Impact"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "detail",
+          "estimated_monthly_impact",
+          "currency"
+        ],
+        "title": "SpendingRecommendationResponse",
         "type": "object"
       },
       "TransactionCreateRequest": {
@@ -2017,6 +3431,18 @@
               }
             ],
             "title": "Description"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At"
           },
           "merchant_name": {
             "anyOf": [
@@ -2968,6 +4394,248 @@
         ]
       }
     },
+    "/api/v1/budgets": {
+      "get": {
+        "operationId": "list_budgets_api_v1_budgets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_inactive",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Inactive",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Budgets",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "post": {
+        "operationId": "create_budget_api_v1_budgets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/v1/budgets/{budget_id}": {
+      "delete": {
+        "operationId": "archive_budget_api_v1_budgets__budget_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Budget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive Budget",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "get": {
+        "operationId": "get_budget_api_v1_budgets__budget_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Budget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Budget",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "patch": {
+        "operationId": "update_budget_api_v1_budgets__budget_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Budget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Return process liveness metadata without hitting external services.",
@@ -3476,6 +5144,540 @@
         "summary": "Correct or exclude a staged import row prior to confirmation",
         "tags": [
           "Imports"
+        ]
+      }
+    },
+    "/api/v1/ml/anomalies": {
+      "get": {
+        "operationId": "list_anomalies_api_v1_ml_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "INR",
+              "maxLength": 3,
+              "minLength": 3,
+              "title": "Currency",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lookback_days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "maximum": 365,
+              "minimum": 7,
+              "title": "Lookback Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Anomalies",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/anomalies/{anomaly_id}/resolve": {
+      "post": {
+        "operationId": "resolve_anomaly_api_v1_ml_anomalies__anomaly_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "anomaly_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Anomaly Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnomalyResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Resolve Anomaly Api V1 Ml Anomalies  Anomaly Id  Resolve Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resolve Anomaly",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/budget-overrun": {
+      "get": {
+        "operationId": "get_budget_overrun_predictions_api_v1_ml_budget_overrun_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetOverrunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Budget Overrun Predictions",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/categorize": {
+      "post": {
+        "operationId": "categorize_transactions_api_v1_ml_categorize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategorizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategorizeBatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Categorize Transactions",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/feedback/category": {
+      "post": {
+        "operationId": "submit_category_feedback_api_v1_ml_feedback_category_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryFeedbackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit Category Feedback",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/forecast": {
+      "get": {
+        "operationId": "get_expense_forecast_api_v1_ml_forecast_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "INR",
+              "maxLength": 3,
+              "minLength": 3,
+              "title": "Currency",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "horizon_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 7,
+              "title": "Horizon Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseForecastResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Expense Forecast",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/insights": {
+      "get": {
+        "operationId": "get_spending_behaviour_insights_api_v1_ml_insights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "INR",
+              "maxLength": 3,
+              "minLength": 3,
+              "title": "Currency",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingBehaviourResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Spending Behaviour Insights",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/merchants/resolve": {
+      "post": {
+        "operationId": "resolve_merchant_name_api_v1_ml_merchants_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantResolveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resolve Merchant Name",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/recurring": {
+      "get": {
+        "operationId": "list_recurring_patterns_api_v1_ml_recurring_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "INR",
+              "maxLength": 3,
+              "minLength": 3,
+              "title": "Currency",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Recurring Patterns",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/recurring/{pattern_id}/confirm": {
+      "post": {
+        "operationId": "confirm_recurring_pattern_api_v1_ml_recurring__pattern_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pattern_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pattern Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Confirm Recurring Pattern Api V1 Ml Recurring  Pattern Id  Confirm Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Recurring Pattern",
+        "tags": [
+          "ML Intelligence"
+        ]
+      }
+    },
+    "/api/v1/ml/status": {
+      "get": {
+        "operationId": "get_ml_status_api_v1_ml_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MLStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Ml Status",
+        "tags": [
+          "ML Intelligence"
         ]
       }
     },
@@ -4335,6 +6537,14 @@
     {
       "description": "CSV/PDF statement and receipt OCR upload, staging review, and atomic commit.",
       "name": "Imports"
+    },
+    {
+      "description": "User-scoped category budgets and active-cycle Decimal expenditure tracking.",
+      "name": "Budgets"
+    },
+    {
+      "description": "Categorisation, merchant resolution, anomaly detection, recurring detection, forecasting, budget-overrun risk, and behaviour intelligence.",
+      "name": "ML Intelligence"
     }
   ]
 }
