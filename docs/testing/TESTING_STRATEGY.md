@@ -1,6 +1,6 @@
-# ArthIQ — Testing Strategy
+# ArthIQ — Testing Strategy & Verification Ledger
 
-**Version**: 1.2 (Prompts 01–05 Implemented Verification)
+**Version**: 2.0 (Prompts 01–10 Integrated Release)
 
 ---
 
@@ -9,37 +9,37 @@
 | Layer | Tools | Scope & Invariants |
 | :--- | :--- | :--- |
 | **Backend Unit & Domain Tests** | `pytest`, `httpx` (`TestClient`) | Config validation, logging redaction, `Decimal` math invariants, auth Argon2id + JWT rotation, CSV/PDF/Tesseract OCR parsing, normalisation, duplicate detection |
-| **Backend Integration Tests** | `pytest` + PostgreSQL 18 (`arthiq_test`) | SQLAlchemy models, Alembic up/down/re-upgrade (`0001` ↔ `0002`), unique idempotency constraints, user ownership/IDOR isolation, private storage authorization |
-| **ML Evaluation & Parity Tests** | `pytest` + `scikit-learn` metrics (Deferred Phase) | Feature parity between training and inference, reproducible offline evaluation gates |
-| **AI Guardrail & Eval Tests** | `pytest` (`ai/tests/`) (Deferred Phase) | No `user_id` parameter injection, confirmation gate enforcement, deterministic tool grounding |
-| **Frontend Type & Build Checks** | `tsc --noEmit`, `next build` | Shared TypeScript types (`@arthiq/shared-types`, `@arthiq/api-client`, `@arthiq/design-tokens`, `@arthiq/web`), WCAG AA contrast (`verify_contrast.py`) |
-| **End-to-End Integration Tests** | Playwright (`apps/web/tests/e2e/full_journey.spec.ts`) | Real Chrome browser against Next.js + FastAPI + PostgreSQL 18 covering registration, accounts, income/expense/transfer, CSV import/edit/commit, ledger balance math, search, mobile viewport (`375x812`), settings, and logout |
+| **Backend PostgreSQL Integration** | `pytest` + PostgreSQL 18 (`arthiq_test`) | SQLAlchemy models, Alembic up/down/re-upgrade (`0001` ↔ `0002`), unique idempotency constraints, user ownership/IDOR isolation, budgets CRUD, private storage |
+| **ML Evaluation & Parity Tests** | `pytest` + `scikit-learn` (`ml/tests/`) | Training/inference feature parity, calibrated categorization threshold gating, merchant resolution, anomaly detection, recurring `>= 2` cycle guard, forecast sufficiency gates |
+| **AI Copilot Safety & Integration** | `pytest` (`ai/tests/`, `tests/test_ai_copilot.py`) | LangGraph bounds, prompt-injection & cross-tenant rejection, strict `extra="forbid"` tool args, pre-vectorization tenant RAG isolation, `AI_COPILOT_DISABLED` consent check, human-confirmed budget proposal workflow, mocked HTTP timeout/429 error recovery |
+| **Security Regression Suite** | `pytest` (`tests/test_security_audit_regressions.py`) | `X-Forwarded-For` proxy spoofing resistance, Redis rate-limiter enforcement & local fallback, wildcard CORS blocking, attachment sandbox CSP, sanitized unhandled 500s, `X-Request-ID` validation |
+| **Frontend & Android Checks** | `tsc --noEmit`, `jest`, `expo export`, `next build` | Workspace TypeScript checks (5 packages), Android RN Testing Library flows + offline sync/purge tests, Expo Android JS export (`--no-bytecode`), WCAG AA contrast (`verify_contrast.py`) |
+| **Playwright Web E2E** | `@playwright/test` (`tests/e2e/full_journey.spec.ts`) | Real Chromium flow against Next.js + FastAPI + PostgreSQL 18: register -> accounts -> income/expense/transfer -> CSV import/edit/commit -> search -> live ML Insights -> live Budgets -> AI Copilot draft & approval -> responsive `375x812` overflow check -> settings -> logout |
 
 ---
 
-## 2. Verified Test Suites & Commands
+## 2. Reproducible Verification Commands
 
-1. **Environment & Accessibility Verification**:
+1. **Environment, OpenAPI & Accessibility Checks**:
    ```bash
    backend\.venv\Scripts\python.exe scripts/validate_env.py
    backend\.venv\Scripts\python.exe scripts/verify_contrast.py
+   backend\.venv\Scripts\python.exe scripts/export_openapi.py
    ```
-2. **Backend Static Analysis & 52-Test Pytest Suite (against PostgreSQL & `ml/`)**:
+2. **Python Lint, Typecheck & Full PostgreSQL Pytest Suite**:
    ```bash
    cd backend
-   .\.venv\Scripts\python.exe -m ruff format --check app tests ../ml
-   .\.venv\Scripts\python.exe -m ruff check app tests ../ml
-   .\.venv\Scripts\python.exe -m mypy app ../ml
+   .\.venv\Scripts\python.exe -m ruff format --check app tests ../ml ../ai
+   .\.venv\Scripts\python.exe -m ruff check app tests ../ml ../ai
+   .\.venv\Scripts\python.exe -m mypy app ../ml ../ai
    $env:ARTHIQ_TEST_DATABASE_URL="postgresql+psycopg://arthiq:arthiq_dev_pass@127.0.0.1:55432/arthiq_test"
    .\.venv\Scripts\python.exe -m pytest -v
    ```
-   Test modules currently verified (`52 passed`):
-   - Backend: `test_config.py` (6), `test_health.py` (5), `test_money_and_logging.py` (5), `test_financial_engine.py` (6), `test_auth_and_users.py` (7), `test_accounts_and_transactions.py` (5), `test_postgres_integration.py` (3), `test_ingestion_and_ocr.py` (5), `test_ml_and_budgets.py` (3)
-   - ML (`ml/tests/`): `test_ml_pipelines.py` (7)
-3. **Frontend & Android TypeScript, Build, Jest & Playwright E2E**:
+3. **Node Workspace Typechecks, Android Jest, Expo Export, Web Build & E2E**:
    ```bash
-   npm run typecheck --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --workspace @arthiq/android --workspace @arthiq/web
+   npm run typecheck
    npm run test --workspace @arthiq/android -- --runInBand
+   cd apps/android; npx expo export --platform android --no-bytecode; cd ../..
    npm run build --workspace @arthiq/web
    npm run test:e2e --workspace @arthiq/web
    ```
@@ -48,6 +48,7 @@
 
 ## 3. Non-Negotiable Quality Gates
 
-1. Tests **must not** be skipped or assertions weakened just to achieve a green CI run.
-2. Any financial calculation change requires regression tests verifying zero float drift and transfer neutrality.
-3. Any new endpoint requires at least one authorization/isolation test once authentication lands in Phase 02.
+1. Tests **must not** be skipped or assertions weakened to produce a green status.
+2. Financial calculation changes require regression tests proving zero float drift and transfer neutrality.
+3. No AI write action may bypass explicit human confirmation.
+4. Blocked checks (e.g. native JDK 25 Android Gradle incompatibility, offline external LLM API keys) must be reported explicitly as `BLOCKED` or `NOT VERIFIED`.

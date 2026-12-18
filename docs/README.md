@@ -29,9 +29,13 @@ This directory contains the complete technical and product specification for Art
 
 ## Security, ML & Agentic AI
 - [Security & Privacy Requirements](security/SECURITY_REQUIREMENTS.md)
+- [Security Audit & Hardening Report](security/SECURITY_AUDIT_REPORT.md)
 - [Machine Learning Architecture](ml/ML_ARCHITECTURE.md)
 - [AI Agent & Copilot Architecture](ai/AI_AGENT_ARCHITECTURE.md)
 
-## Testing & Operations
+## Testing, Operations & Final-Year Project Package
+- [Final-Year Project Report](project/FINAL_YEAR_PROJECT_REPORT.md)
+- [End-to-End Demo Walkthrough](project/DEMO_WALKTHROUGH.md)
+- [Final-Year Presentation Outline](project/PRESENTATION_OUTLINE.md)
 - [Testing Strategy](testing/TESTING_STRATEGY.md)
 - [Local Setup & Deployment](deployment/LOCAL_SETUP_AND_DEPLOYMENT.md)

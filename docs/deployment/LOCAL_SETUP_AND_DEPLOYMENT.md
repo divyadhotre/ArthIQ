@@ -113,3 +113,34 @@ backend\.venv\Scripts\python.exe scripts/seed_dev.py
 cd backend
 .\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "describe_change"
 ```
+
+---
+
+## 5. Environment Readiness Assessment
+
+| Tier | Readiness | Conditions & Notes |
+| :--- | :--- | :--- |
+| **Local Development** | **Ready** | Verified locally with PostgreSQL 18.3, Python 3.14 `.venv`, Tesseract OCR, Node 24, `RATE_LIMIT_BACKEND=memory`, and `LLM_PROVIDER=none`. |
+| **Staging** | **Ready (with configuration)** | Requires populated `.env.production.example` secrets, Docker Compose (`pgvector/pgvector:pg16`, `redis:7-alpine`), `RATE_LIMIT_BACKEND=redis`, `TRUSTED_PROXY_IPS`, explicit `CORS_ORIGINS`, and HTTPS termination. |
+| **Production** | **Conditional / Pending Operational Controls** | Requires managed PostgreSQL SSL (`sslmode=require`), automated offsite backups, secret manager injection, multi-worker Redis rate limiting, external uptime/APM alerts, and CI APK signing on JDK 17. |
+
+---
+
+## 6. Production Hardening, Rate Limiting, Secrets & Monitoring
+
+- **Environment Template**: Use `.env.production.example` as the baseline. `Settings.validate_production_safety()` automatically refuses startup if `APP_DEBUG=true`, placeholder `CHANGE_ME` credentials remain, or wildcard `*` appears in `CORS_ORIGINS` when `APP_ENV` is `staging` or `production`.
+- **Trusted Proxies & Rate Limiting**:
+  - Set `TRUSTED_PROXY_IPS` exclusively to reverse-proxy peer IPs (e.g., nginx/ALB private IPs) so untrusted clients cannot spoof `X-Forwarded-For`.
+  - Set `RATE_LIMIT_BACKEND=redis` when deploying multiple backend workers; `RedisSlidingWindowRateLimiter` uses Redis sorted-set pipelines and automatically falls back to `SlidingWindowRateLimiter` on transient Redis outage.
+- **Startup, Health & Shutdown**:
+  - Startup liveness: `GET /api/v1/health`; DB readiness probe: `GET /api/v1/health/ready`.
+  - Always run `alembic upgrade head` in a pre-deploy migration step before rolling new backend containers.
+- **Monitoring & Logging**: Structured redacted JSON logs (`LOG_FORMAT=json`) emit `X-Request-ID` correlation metadata while stripping secrets (`authorization`, `password`, `token`, `api_key`).
+
+---
+
+## 7. Database Backup, Restore & Rollback Strategy
+
+- **Logical Backup**: Schedule encrypted daily `pg_dump --format=custom --no-owner --file=arthiq_backup_$(date +%F).dump "$DATABASE_URL"` plus WAL archiving on managed PostgreSQL.
+- **Migration Rollback**: Every schema migration provides a tested `downgrade()` path (`0001` <-> `0002`). Always snapshot PostgreSQL prior to applying new migrations; on failed rollout, restore snapshot before deploying the prior container tag.
+

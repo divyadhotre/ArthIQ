@@ -14,7 +14,11 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.exceptions import AuthenticationError
 from app.core.logging import request_id_ctx
-from app.core.rate_limit import RateLimitRule, SlidingWindowRateLimiter
+from app.core.rate_limit import (
+    RateLimitRule,
+    RedisSlidingWindowRateLimiter,
+    SlidingWindowRateLimiter,
+)
 from app.repositories.user_repo import UserRepository
 from app.security.tokens import decode_access_token
 
@@ -30,9 +34,11 @@ class AuthenticatedUser:
     email: str
 
 
-def get_rate_limiter(request: Request) -> SlidingWindowRateLimiter:
+def get_rate_limiter(
+    request: Request,
+) -> SlidingWindowRateLimiter | RedisSlidingWindowRateLimiter:
     limiter = getattr(request.app.state, "rate_limiter", None)
-    if isinstance(limiter, SlidingWindowRateLimiter):
+    if isinstance(limiter, SlidingWindowRateLimiter | RedisSlidingWindowRateLimiter):
         return limiter
     return _default_rate_limiter
 
@@ -81,7 +87,9 @@ def rate_limit(scope: str, *, max_requests: int, window_seconds: int) -> Callabl
 
     def _dependency(
         request: Request,
-        limiter: SlidingWindowRateLimiter = Depends(get_rate_limiter),
+        limiter: SlidingWindowRateLimiter | RedisSlidingWindowRateLimiter = Depends(
+            get_rate_limiter
+        ),
     ) -> None:
         client_ip = get_client_ip(request)
         limiter.check_and_consume(f"{scope}:{client_ip}", rule)
