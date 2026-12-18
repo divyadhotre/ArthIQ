@@ -2,8 +2,8 @@
 
 ArthIQ is an AI-powered personal financial intelligence platform built for India-first personal finance workflows (`INR` default currency, UPI/bank statement ingestion, savings goals, forecasting, and explainable decision support).
 
-> **Project Status**: Prompts 01–05 Implemented and Verified (Architecture & Design System, Core Financial Domain & PostgreSQL Ledger, CSV/PDF/Tesseract OCR Ingestion, and Integrated Next.js Web Application).
-> Future phases (Budgets/Goals persistence, ML forecasting/anomaly models, RAG, LangGraph AI Copilot, and Android client) are explicitly deferred and marked accordingly in the web UI.
+> **Project Status**: Prompts 01–07 Implemented and Verified (Architecture & Design System, Core Financial Domain & PostgreSQL Ledger, CSV/PDF/Tesseract OCR Ingestion, Integrated Next.js Web App, ML Intelligence Engine + Budgets API, and Offline-First Expo Android App).
+> Future phases (Counterfactual Simulations, LangGraph AI Copilot & RAG, and PDF/Data Export Center) remain intentionally deferred to Prompts 08–10.
 
 ## Core Product Cycle
 
@@ -67,7 +67,13 @@ ArthIQ/
    npm run build --workspace @arthiq/web
    npm run start --workspace @arthiq/web
    ```
-5. Run verification suites:
+5. Run or test the Expo Android application:
+   ```bash
+   npm run test --workspace @arthiq/android -- --runInBand
+   npm run typecheck --workspace @arthiq/android
+   cd apps/android; npx expo start --android
+   ```
+6. Run full backend/ML/web verification suites:
    ```bash
    cd backend; .\.venv\Scripts\python.exe -m pytest -v; cd ..
    npm run typecheck --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --workspace @arthiq/web
