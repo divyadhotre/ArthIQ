@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="ArthIQ Android app icon">
+  <rect width="512" height="512" rx="112" fill="#0E4D4A" />
+  <g transform="translate(112, 112) scale(9)">
+    <path d="M4 27V15.5L15.5 4H20V9.5L9.5 20V27H4Z" fill="#F7F6F2" />
+    <rect x="22.5" y="4" width="5" height="23" fill="#F7F6F2" />
+    <rect x="13.5" y="21.5" width="5.5" height="5.5" fill="#C99F70" />
+  </g>
+</svg>

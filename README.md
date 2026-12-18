@@ -2,8 +2,8 @@
 
 ArthIQ is an AI-powered personal financial intelligence platform built for India-first personal finance workflows (`INR` default currency, UPI/bank statement ingestion, savings goals, forecasting, and explainable decision support).
 
-> **Project Status**: Phase 01 — Product Discovery, System Architecture, and Engineering Foundation.
-> Feature endpoints (authentication, ledger, imports, ML, AI copilot) are intentionally not implemented yet; only the foundational repository, configuration validation, health endpoints, contracts, and documentation exist in this phase.
+> **Project Status**: Prompts 01–05 Implemented and Verified (Architecture & Design System, Core Financial Domain & PostgreSQL Ledger, CSV/PDF/Tesseract OCR Ingestion, and Integrated Next.js Web Application).
+> Future phases (Budgets/Goals persistence, ML forecasting/anomaly models, RAG, LangGraph AI Copilot, and Android client) are explicitly deferred and marked accordingly in the web UI.
 
 ## Core Product Cycle
 
@@ -46,21 +46,32 @@ ArthIQ/
 - Security, ML & AI: [Security Requirements](docs/security/SECURITY_REQUIREMENTS.md) · [ML Architecture](docs/ml/ML_ARCHITECTURE.md) · [AI Agent Architecture](docs/ai/AI_AGENT_ARCHITECTURE.md)
 - Engineering: [Testing Strategy](docs/testing/TESTING_STRATEGY.md) · [Local Setup & Deployment](docs/deployment/LOCAL_SETUP_AND_DEPLOYMENT.md)
 
-## Quick Start (Phase 01 Foundation)
+## Quick Start (Backend + PostgreSQL + Web Application)
 
-1. Copy `.env.example` to `.env` and adjust local secrets if needed.
+1. Copy `.env.example` to `.env` and adjust local secrets (`JWT_SECRET_KEY`, `DATABASE_URL`).
 2. Validate environment configuration:
    ```bash
    python scripts/validate_env.py
    ```
-3. Run backend foundation tests:
+3. Run PostgreSQL migrations, seed reference data, and start FastAPI:
    ```bash
    cd backend
-   pytest
+   .\.venv\Scripts\python.exe -m alembic upgrade head
+   cd ..
+   backend\.venv\Scripts\python.exe scripts/seed_dev.py
+   cd backend
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
-4. Start local infrastructure with Docker Compose (requires Docker Desktop / Docker Engine):
+4. Build and start the Next.js web application (in a separate terminal):
    ```bash
-   docker compose up --build
+   npm run build --workspace @arthiq/web
+   npm run start --workspace @arthiq/web
+   ```
+5. Run verification suites:
+   ```bash
+   cd backend; .\.venv\Scripts\python.exe -m pytest -v; cd ..
+   npm run typecheck --workspace @arthiq/shared-types --workspace @arthiq/api-client --workspace @arthiq/design-tokens --workspace @arthiq/web
+   npm run test:e2e --workspace @arthiq/web
    ```
 
-See [Local Setup & Deployment](docs/deployment/LOCAL_SETUP_AND_DEPLOYMENT.md) for full instructions.
+See [Local Setup & Deployment](docs/deployment/LOCAL_SETUP_AND_DEPLOYMENT.md) and [Testing Strategy](docs/testing/TESTING_STRATEGY.md) for complete instructions.

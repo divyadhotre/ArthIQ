@@ -2,7 +2,8 @@
 
 import React, { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/lib/authContext";
 import { ArthIQLogo } from "./ArthIQLogo";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
@@ -12,23 +13,26 @@ import { useTheme } from "./ThemeProvider";
 interface NavItem {
   href: string;
   label: string;
-  tier: "primary" | "secondary" | "utility";
+  group: "core" | "planning" | "account";
   shortLabel?: string;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/", label: "Overview", shortLabel: "Home", tier: "primary" },
-  { href: "/transactions", label: "Transactions", shortLabel: "Ledger", tier: "primary" },
-  { href: "/planning", label: "Budgets & Goals", shortLabel: "Plan", tier: "primary" },
-  { href: "/copilot", label: "Financial Copilot", shortLabel: "Copilot", tier: "primary" },
-  { href: "/design-system", label: "Design System", tier: "secondary" },
-  { href: "/login", label: "Auth & Onboarding", tier: "utility" },
+  { href: "/", label: "Overview", shortLabel: "Overview", group: "core" },
+  { href: "/transactions", label: "Transactions", shortLabel: "Ledger", group: "core" },
+  { href: "/accounts", label: "Accounts", shortLabel: "Accounts", group: "core" },
+  { href: "/imports", label: "Import & Documents", shortLabel: "Import", group: "core" },
+  { href: "/budgets", label: "Budgets", group: "planning" },
+  { href: "/goals", label: "Savings Goals", group: "planning" },
+  { href: "/insights", label: "Insights", group: "planning" },
+  { href: "/reports", label: "Reports", group: "account" },
+  { href: "/settings", label: "Settings", group: "account" },
 ];
 
 export interface AppShellProps {
   pageTitle: string;
-  pageSubtitle?: string;
-  headerActions?: ReactNode;
+  pageSubtitle?: string | undefined;
+  headerActions?: ReactNode | undefined;
   children: ReactNode;
 }
 
@@ -39,8 +43,15 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout(false);
+    router.replace("/login");
+  };
 
   const renderLinks = (items: readonly NavItem[], onNavigate?: () => void) =>
     items.map((item) => {
@@ -49,12 +60,12 @@ export function AppShell({
         <Link
           key={item.href}
           href={item.href}
-          onClick={onNavigate}
+          {...(onNavigate ? { onClick: onNavigate } : {})}
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "9px 12px",
+            padding: "8px 12px",
             borderRadius: 8,
             textDecoration: "none",
             fontSize: 13.5,
@@ -82,14 +93,14 @@ export function AppShell({
   return (
     <div className="arthiq-shell">
       <aside className="arthiq-rail" aria-label="Primary navigation">
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ padding: "4px 8px" }}>
             <Link href="/" style={{ textDecoration: "none" }}>
               <ArthIQLogo variant="compact" size={26} />
             </Link>
           </div>
 
-          <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <nav style={{ display: "flex", flexDirection: "column", gap: 3 }}>
             <span
               style={{
                 padding: "0 12px 6px",
@@ -100,13 +111,13 @@ export function AppShell({
                 color: "var(--text-muted)",
               }}
             >
-              Daily Intelligence
+              Ledger &amp; Ingestion
             </span>
-            {renderLinks(NAV_ITEMS.filter((n) => n.tier === "primary"))}
+            {renderLinks(NAV_ITEMS.filter((n) => n.group === "core"))}
 
             <span
               style={{
-                padding: "16px 12px 6px",
+                padding: "14px 12px 6px",
                 fontSize: 11,
                 fontWeight: 600,
                 letterSpacing: "0.06em",
@@ -114,9 +125,23 @@ export function AppShell({
                 color: "var(--text-muted)",
               }}
             >
-              Architecture & Auth
+              Planning &amp; Intelligence
             </span>
-            {renderLinks(NAV_ITEMS.filter((n) => n.tier !== "primary"))}
+            {renderLinks(NAV_ITEMS.filter((n) => n.group === "planning"))}
+
+            <span
+              style={{
+                padding: "14px 12px 6px",
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: "var(--text-muted)",
+              }}
+            >
+              Workspace
+            </span>
+            {renderLinks(NAV_ITEMS.filter((n) => n.group === "account"))}
           </nav>
         </div>
 
@@ -126,13 +151,27 @@ export function AppShell({
             paddingTop: 14,
             display: "flex",
             flexDirection: "column",
-            gap: 10,
+            gap: 8,
           }}
         >
-          <Badge tone="warning">Design Preview · Sample INR Data</Badge>
+          {user && (
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", padding: "0 4px" }}>
+              <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                {user.full_name || user.email}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {user.email}
+              </div>
+            </div>
+          )}
           <Button variant="secondary" size="sm" onClick={toggleTheme}>
-            {theme === "light" ? "Switch to Obsidian Dark" : "Switch to Mineral Light"}
+            {theme === "light" ? "Obsidian Dark" : "Mineral Light"}
           </Button>
+          {user && (
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              Sign out
+            </Button>
+          )}
         </div>
       </aside>
 
@@ -174,7 +213,9 @@ export function AppShell({
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className="arthiq-hide-tablet">
-              <Badge tone="neutral">INR · Asia/Kolkata</Badge>
+              <Badge tone="neutral">
+                {user ? `${user.default_currency} · ${user.timezone}` : "INR · Asia/Kolkata"}
+              </Badge>
             </span>
             {headerActions}
             <Button
@@ -193,7 +234,7 @@ export function AppShell({
 
       {/* Mobile Bottom Primary Navigation */}
       <nav className="arthiq-mobile-nav" aria-label="Mobile bottom navigation">
-        {NAV_ITEMS.filter((n) => n.tier === "primary").map((item) => {
+        {NAV_ITEMS.filter((n) => n.group === "core").map((item) => {
           const active = pathname === item.href;
           return (
             <Link
@@ -222,11 +263,18 @@ export function AppShell({
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
         title="ArthIQ Navigation"
-        subtitle="Phase 02 Design Prototype"
+        subtitle={user?.email}
       >
-        <nav style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {renderLinks(NAV_ITEMS, () => setMoreOpen(false))}
-        </nav>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <nav style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {renderLinks(NAV_ITEMS, () => setMoreOpen(false))}
+          </nav>
+          {user && (
+            <Button variant="secondary" onClick={handleLogout}>
+              Sign out
+            </Button>
+          )}
+        </div>
       </Drawer>
     </div>
   );
