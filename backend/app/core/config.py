@@ -55,6 +55,7 @@ class Settings(BaseSettings):
         "postgresql+psycopg://arthiq:CHANGE_ME_POSTGRES_DEV_PASSWORD@localhost:5432/arthiq_dev"
     )
     redis_url: str = "redis://localhost:6379/0"
+    rate_limit_backend: Literal["memory", "redis"] = "memory"
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_result_backend: str = "redis://localhost:6379/2"
 

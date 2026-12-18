@@ -2,8 +2,8 @@
 
 ArthIQ is an AI-powered personal financial intelligence platform built for India-first personal finance workflows (`INR` default currency, UPI/bank statement ingestion, savings goals, forecasting, and explainable decision support).
 
-> **Project Status**: Prompts 01–09 Implemented and Verified (Architecture & Design System, Core Financial Domain & PostgreSQL Ledger, CSV/PDF/Tesseract OCR Ingestion, Integrated Next.js Web App, ML Intelligence Engine + Budgets API, Offline-First Expo Android App, LangGraph Agentic Financial Copilot across Web & Android, and Platform Security Audit & Hardening).
-> Savings Goals, Counterfactual Purchase Simulations, PDF/CSV Report Export Center, and Production Deployment remain deferred to Phase 10 / follow-on milestones.
+> **Project Status**: Prompts 01–10 Release-Readiness Verified (Architecture & Design System, Core Financial Domain & PostgreSQL Ledger, CSV/PDF/Tesseract OCR Ingestion, Integrated Next.js Web App, ML Intelligence Engine + Budgets API, Offline-First Expo Android App, LangGraph Agentic Financial Copilot across Web & Android, Platform Security Audit & Hardening, and Final-Year Project Documentation).
+> Savings Goals, Counterfactual Purchase Simulations, and PDF/CSV Report Export Center remain intentionally deferred to post-v1 milestones.
 
 ## Core Product Cycle
 
@@ -44,7 +44,7 @@ ArthIQ/
 - Architecture: [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Architecture Decisions (ADRs)](docs/architecture/ARCHITECTURE_DECISIONS.md) · [Implementation Roadmap](docs/architecture/ROADMAP.md)
 - Contracts & Data: [API Overview](docs/api/API_OVERVIEW.md) · [Database Design Overview](docs/database/DATABASE_DESIGN_OVERVIEW.md)
 - Security, ML & AI: [Security Requirements](docs/security/SECURITY_REQUIREMENTS.md) · [Security Audit Report](docs/security/SECURITY_AUDIT_REPORT.md) · [ML Architecture](docs/ml/ML_ARCHITECTURE.md) · [AI Agent Architecture](docs/ai/AI_AGENT_ARCHITECTURE.md)
-- Engineering: [Testing Strategy](docs/testing/TESTING_STRATEGY.md) · [Local Setup & Deployment](docs/deployment/LOCAL_SETUP_AND_DEPLOYMENT.md)
+- Engineering & Release: [Testing Strategy](docs/testing/TESTING_STRATEGY.md) · [Local Setup & Deployment](docs/deployment/LOCAL_SETUP_AND_DEPLOYMENT.md) · [Final-Year Project Report](docs/project/FINAL_YEAR_PROJECT_REPORT.md) · [Demo Walkthrough](docs/project/DEMO_WALKTHROUGH.md) · [Presentation Outline](docs/project/PRESENTATION_OUTLINE.md)
 
 ## Quick Start (Backend + PostgreSQL + Web Application)
 

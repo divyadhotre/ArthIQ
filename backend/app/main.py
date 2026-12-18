@@ -12,7 +12,7 @@ from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ArthIQError, RateLimitExceededError
 from app.core.logging import configure_logging, request_id_ctx
-from app.core.rate_limit import SlidingWindowRateLimiter
+from app.core.rate_limit import RedisSlidingWindowRateLimiter, SlidingWindowRateLimiter
 from app.middleware.request_context import RequestContextMiddleware
 from app.schemas.common import ErrorDetail, ErrorResponse
 
@@ -81,7 +81,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_tags=OPENAPI_TAGS,
     )
     application.state.settings = resolved_settings
-    application.state.rate_limiter = SlidingWindowRateLimiter()
+    application.state.rate_limiter = (
+        RedisSlidingWindowRateLimiter(resolved_settings.redis_url)
+        if resolved_settings.rate_limit_backend == "redis"
+        else SlidingWindowRateLimiter()
+    )
     application.dependency_overrides[get_settings] = lambda: resolved_settings
 
     application.add_middleware(RequestContextMiddleware)

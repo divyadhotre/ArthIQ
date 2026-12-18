@@ -8,6 +8,8 @@ from unittest.mock import MagicMock
 import pytest
 from app.api.deps import _default_rate_limiter, get_client_ip
 from app.core.config import Settings
+from app.core.exceptions import RateLimitExceededError
+from app.core.rate_limit import RateLimitRule, RedisSlidingWindowRateLimiter
 from app.main import create_app
 from fastapi.testclient import TestClient
 
@@ -142,3 +144,24 @@ def test_unhandled_exception_does_not_leak_internal_details() -> None:
         body = resp.json()
         assert body["error"]["code"] == "INTERNAL_ERROR"
         assert "sensitive internal db connection" not in resp.text
+
+
+def test_redis_rate_limiter_enforces_quota_and_falls_back_on_outage() -> None:
+    limiter = RedisSlidingWindowRateLimiter("redis://127.0.0.1:6399/0", socket_timeout=0.05)
+    rule = RateLimitRule(max_requests=2, window_seconds=60)
+
+    # Simulate Redis pipeline returning count >= max_requests
+    fake_pipe = MagicMock()
+    fake_pipe.execute.return_value = (1, 2)
+    limiter._client = MagicMock()
+    limiter._client.pipeline.return_value = fake_pipe
+
+    with pytest.raises(RateLimitExceededError):
+        limiter.check_and_consume("auth:127.0.0.1", rule)
+
+    # Simulate Redis outage -> falls back safely to in-memory SlidingWindowRateLimiter
+    limiter._client.pipeline.side_effect = ConnectionError("Redis offline")
+    limiter.check_and_consume("fallback:127.0.0.1", rule)
+    limiter.check_and_consume("fallback:127.0.0.1", rule)
+    with pytest.raises(RateLimitExceededError):
+        limiter.check_and_consume("fallback:127.0.0.1", rule)

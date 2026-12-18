@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend-checks:
-    name: Backend Lint, Env Validation, OpenAPI & Pytest
+    name: Backend, ML & AI Lint, Typecheck, Env, OpenAPI & Pytest
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,13 +29,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run Ruff lint & format check
+      - name: Run Ruff lint & format check across backend, ml, ai
         run: |
-          ruff check app tests
-          ruff format --check app tests
+          ruff check app tests ../ml ../ai
+          ruff format --check app tests ../ml ../ai
 
-      - name: Run Mypy type check
-        run: mypy app
+      - name: Run Mypy type check across backend, ml, ai
+        run: mypy app ../ml ../ai
 
       - name: Validate environment configuration
         working-directory: .
@@ -51,11 +51,11 @@ jobs:
         working-directory: .
         run: python scripts/verify_contrast.py
 
-      - name: Run Pytest suite
+      - name: Run Pytest suite (unit, ML, AI & security)
         run: pytest
 
   frontend-workspace-checks:
-    name: Node Workspace Typecheck
+    name: Web & Android Typechecks + Android Jest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,12 +68,16 @@ jobs:
       - name: Install workspace dependencies
         run: npm install --workspaces --include-workspace-root
 
-      - name: Typecheck shared packages and web client
+      - name: Typecheck shared packages, Web, and Android
         run: |
           npm --workspace @arthiq/shared-types run typecheck
           npm --workspace @arthiq/api-client run typecheck
           npm --workspace @arthiq/design-tokens run typecheck
           npm --workspace @arthiq/web run typecheck
+          npm --workspace @arthiq/android run typecheck
+
+      - name: Run Android Jest unit/flow suite
+        run: npm --workspace @arthiq/android test -- --runInBand
 
   docker-compose-validate:
     name: Validate Docker Compose Manifest

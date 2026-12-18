@@ -133,14 +133,38 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await page.getByLabel("Search").fill("UBER");
     await expect(page.getByText("UBER INDIA TRIP").first()).toBeVisible();
 
-    // 7. Verify Mobile Responsive Viewport (no horizontal overflow)
+    // 7. Verify live ML Insights, live Budgets & AI Copilot proposal confirmation flow
+    await page.getByRole("link", { name: "Insights" }).first().click();
+    await page.waitForURL("**/insights");
+    await expect(page.getByText("Verified Savings Rate")).toBeVisible();
+    await expect(page.getByText("30-Day Expense Forecast (ML)")).toBeVisible();
+
+    await page.getByRole("link", { name: "Budgets" }).first().click();
+    await page.waitForURL("**/budgets");
+    await expect(page.getByText("No active budgets created yet")).toBeVisible();
+
+    await page.getByRole("link", { name: "AI Copilot" }).first().click();
+    await page.waitForURL("**/copilot");
+    await page
+      .getByLabel("Ask ArthIQ Copilot")
+      .fill("Propose a monthly Dining budget of 8000");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("Action Proposals (Human Confirmation Required)")).toBeVisible();
+    await page.getByRole("button", { name: "Approve & Execute" }).click();
+    await expect(page.getByText("Proposal confirmed & executed")).toBeVisible();
+
+    await page.getByRole("link", { name: "Budgets" }).first().click();
+    await page.waitForURL("**/budgets");
+    await expect(page.getByText("Dining Budget")).toBeVisible();
+
+    // 8. Verify Mobile Responsive Viewport (no horizontal overflow)
     await page.setViewportSize({ width: 375, height: 812 });
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(hasOverflow).toBe(false);
 
-    // 8. Settings & Logout
+    // 9. Settings & Logout
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("link", { name: "Settings" }).first().click();
     await page.waitForURL("**/settings");
