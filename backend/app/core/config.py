@@ -35,7 +35,9 @@ class Settings(BaseSettings):
     # Server & CORS
     backend_host: str = "0.0.0.0"
     backend_port: int = Field(default=8000, ge=1, le=65535)
-    cors_origins: str = "http://localhost:3000,http://localhost:8081"
+    cors_origins: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081,http://127.0.0.1:8081"
+    )
 
     # Security & JWT
     jwt_secret_key: str = Field(

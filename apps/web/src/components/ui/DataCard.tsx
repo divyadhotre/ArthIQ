@@ -3,12 +3,12 @@
 import React, { type ReactNode } from "react";
 
 export interface DataCardProps {
-  title?: string;
-  subtitle?: string;
-  action?: ReactNode;
+  title?: string | undefined;
+  subtitle?: string | undefined;
+  action?: ReactNode | undefined;
   children: ReactNode;
   padding?: "sm" | "md" | "lg";
-  className?: string;
+  className?: string | undefined;
 }
 
 const padMap = { sm: 14, md: 20, lg: 24 };

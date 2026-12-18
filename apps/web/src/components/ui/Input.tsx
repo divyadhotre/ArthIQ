@@ -3,10 +3,10 @@
 import React, { useId, type InputHTMLAttributes } from "react";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  helperText?: string;
-  error?: string;
-  monospace?: boolean;
+  label?: string | undefined;
+  helperText?: string | undefined;
+  error?: string | undefined;
+  monospace?: boolean | undefined;
 }
 
 export function Input({
