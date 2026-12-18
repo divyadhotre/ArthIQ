@@ -1,6 +1,13 @@
 import { ArthIQApiClient, ArthIQApiError } from "@arthiq/api-client";
 import type { TransactionResponse } from "@arthiq/shared-types";
 import {
+  loadLedgerCache,
+  loadOfflineOperations,
+  purgeOfflineCacheOnLogout,
+  saveLedgerCache,
+  saveOfflineOperations,
+} from "../src/storage/offlineStore";
+import {
   createOfflineDraftOperation,
   createOfflineUpdateOperation,
   queueDraftForSync,
@@ -111,5 +118,35 @@ describe("Offline Drafts, Idempotency & Conflict Sync Engine", () => {
     expect(result.updatedOps[0]?.status).toBe("conflict");
     expect(result.updatedOps[0]?.serverSnapshot?.description).toBe("Edited on web");
     expect(result.updatedOps[0]?.updatePayload?.description).toBe("Edited offline lunch");
+  });
+
+  it("purges plaintext AsyncStorage ledger cache on logout while preserving unsynced offline drafts unless revoked all", async () => {
+    const uid = "u-sec-purge-1";
+    await saveLedgerCache(uid, {
+      accounts: [],
+      transactions: [sampleTx],
+      categories: [],
+      budgets: [],
+      summary: null,
+      lastSyncedAt: "2026-12-18T12:00:00Z",
+    });
+    const pendingDraft = createOfflineDraftOperation({
+      account_id: "acc-1",
+      amount: "99.00",
+      transaction_type: "expense",
+      description: "Pending unsynced entry",
+      transaction_date: "2026-12-18T12:00:00Z",
+    });
+    await saveOfflineOperations(uid, [pendingDraft]);
+
+    // Standard logout removes cached ledger snapshot immediately but keeps unsynced queue
+    await purgeOfflineCacheOnLogout(uid, false);
+    const cacheAfterLogout = await loadLedgerCache(uid);
+    expect(cacheAfterLogout.transactions).toEqual([]);
+    expect((await loadOfflineOperations(uid)).length).toBe(1);
+
+    // Revoke-all purges offline queue too
+    await purgeOfflineCacheOnLogout(uid, true);
+    expect((await loadOfflineOperations(uid)).length).toBe(0);
   });
 });

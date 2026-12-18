@@ -15,7 +15,12 @@ function isSecureCookieRequest(req: NextRequest): boolean {
   if (forwardedProto) {
     return forwardedProto.split(",")[0]?.trim() === "https";
   }
-  return req.nextUrl.protocol === "https:";
+  return req.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production";
+}
+
+function setNoStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 function setRefreshCookie(req: NextRequest, response: NextResponse, refreshToken: string): void {
@@ -59,22 +64,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (action === "refresh") {
     const cookieToken = req.cookies.get(REFRESH_COOKIE_NAME)?.value;
     if (!cookieToken) {
-      return NextResponse.json({
-        authenticated: false,
-        access_token: null,
-        user: null,
-      });
+      return setNoStore(
+        NextResponse.json({
+          authenticated: false,
+          access_token: null,
+          user: null,
+        }),
+      );
     }
     const upstream = await fetch(`${backendBase}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ refresh_token: cookieToken }),
     });
-    const data = await upstream.json();
+    const data = await upstream.json().catch(() => ({
+      error: { code: "UPSTREAM_INVALID_RESPONSE", message: "Authentication upstream error." },
+    }));
     if (!upstream.ok) {
       const res = NextResponse.json(data, { status: upstream.status });
       clearRefreshCookie(req, res);
-      return res;
+      return setNoStore(res);
     }
     const res = NextResponse.json({
       authenticated: true,
@@ -83,7 +92,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       user: data.user,
     });
     setRefreshCookie(req, res, data.refresh_token);
-    return res;
+    return setNoStore(res);
   }
 
   const endpoint = action === "register" ? "/auth/register" : "/auth/login";
@@ -107,9 +116,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(upstreamPayload),
   });
-  const data = await upstream.json();
+  const data = await upstream.json().catch(() => ({
+    error: { code: "UPSTREAM_INVALID_RESPONSE", message: "Authentication upstream error." },
+  }));
   if (!upstream.ok) {
-    return NextResponse.json(data, { status: upstream.status });
+    return setNoStore(NextResponse.json(data, { status: upstream.status }));
   }
 
   const res = NextResponse.json(
@@ -121,7 +132,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     { status: upstream.status },
   );
   setRefreshCookie(req, res, data.refresh_token);
-  return res;
+  return setNoStore(res);
 }
 
 /**
@@ -152,5 +163,5 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
 
   const res = NextResponse.json({ message: "Logged out" });
   clearRefreshCookie(req, res);
-  return res;
+  return setNoStore(res);
 }

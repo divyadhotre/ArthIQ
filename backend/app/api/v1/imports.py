@@ -23,6 +23,7 @@ from app.schemas.imports import (
     ImportRowUpdateRequest,
 )
 from app.services.ingestion_service import IngestionService
+from app.services.storage_service import sanitize_filename
 
 router = APIRouter(prefix="/imports", tags=["Imports"])
 
@@ -138,12 +139,14 @@ def download_private_document(
     content, mime_type, filename = IngestionService(db, settings).get_private_document_bytes(
         current_user.id, document_id
     )
+    safe_name = sanitize_filename(filename)
     return Response(
         content=content,
         media_type=mime_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
             "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
             "Cache-Control": "no-store",
         },
     )

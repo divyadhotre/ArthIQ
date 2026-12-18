@@ -41,11 +41,22 @@ def get_request_id() -> str | None:
     return request_id_ctx.get()
 
 
-def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+def get_client_ip(request: Request, settings: Settings | None = None) -> str:
+    """Resolve client IP without blindly trusting X-Forwarded-For from untrusted peers."""
+    resolved_settings = settings or getattr(request.app.state, "settings", None)
+    peer_ip = request.client.host if request.client else "unknown"
+    trusted_proxies = (
+        resolved_settings.trusted_proxy_ip_list
+        if isinstance(resolved_settings, Settings)
+        else set()
+    )
+    if peer_ip in trusted_proxies:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            candidate = forwarded.split(",")[0].strip()
+            if candidate:
+                return candidate
+    return peer_ip
 
 
 def get_current_user(

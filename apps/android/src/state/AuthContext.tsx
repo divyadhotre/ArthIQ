@@ -16,6 +16,7 @@ import {
   loadSecureSession,
   saveSecureSession,
 } from "../storage/tokenStorage";
+import { purgeOfflineCacheOnLogout } from "../storage/offlineStore";
 import { useAndroidTheme } from "../theme/theme";
 
 export interface AuthContextValue {
@@ -223,6 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(
     async (revokeAll = false) => {
+      const currentUserId = user?.id ?? null;
       const rt = refreshTokenRef.current ?? undefined;
       try {
         if (accessTokenRef.current) {
@@ -231,9 +233,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // Always purge local secure store even if network logout fails
       }
+      if (currentUserId) {
+        await purgeOfflineCacheOnLogout(currentUserId, revokeAll);
+      }
       await clearSessionState(null);
     },
-    [clearSessionState, client],
+    [clearSessionState, client, user?.id],
   );
 
   const updatePreferences = useCallback(

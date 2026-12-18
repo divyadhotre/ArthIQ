@@ -171,9 +171,7 @@ def retrieve_relevant_context(
         return RetrievalResult(
             items=[],
             abstained=True,
-            message=(
-                "No matching concept guide or user document exceeded retrieval confidence."
-            ),
+            message=("No matching concept guide or user document exceeded retrieval confidence."),
         )
     return RetrievalResult(
         items=hits,

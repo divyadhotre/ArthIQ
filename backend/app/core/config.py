@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     cors_origins: str = (
         "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081,http://127.0.0.1:8081"
     )
+    trusted_proxy_ips: str = ""
 
     # Security & JWT
     jwt_secret_key: str = Field(
@@ -102,7 +103,14 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "database_url must not use placeholder credentials in staging/production"
                 )
+            if "*" in self.cors_origin_list:
+                raise ValueError("cors_origins must not contain wildcard '*' in staging/production")
         return self
+
+    @property
+    def trusted_proxy_ip_list(self) -> set[str]:
+        """Return set of explicitly trusted reverse-proxy peer IPs."""
+        return {ip.strip() for ip in self.trusted_proxy_ips.split(",") if ip.strip()}
 
     @property
     def cors_origin_list(self) -> list[str]:

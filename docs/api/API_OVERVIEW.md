@@ -87,6 +87,14 @@ Every non-2xx API error returns a deterministic JSON payload:
 | ML | `GET` | `/api/v1/ml/forecast` | Horizon expense forecast (`p10`/`p50`/`p90`) with sufficiency guard | Implemented (Phase 06) |
 | ML | `GET` | `/api/v1/ml/budget-overrun` | Budget overrun probability & separated actual vs predicted spend | Implemented (Phase 06) |
 | ML | `GET` | `/api/v1/ml/insights` | 30d category shifts, commitment share, and grounded observations | Implemented (Phase 06) |
+| AI Copilot | `GET` | `/api/v1/ai/conversations` | List authenticated user's Copilot conversation threads | Implemented (Phase 08) |
+| AI Copilot | `POST` | `/api/v1/ai/conversations` | Create a new Copilot conversation (checks `ai_copilot_enabled`) | Implemented (Phase 08) |
+| AI Copilot | `GET` | `/api/v1/ai/conversations/{id}` | Retrieve conversation messages, tool activity, evidence & proposals | Implemented (Phase 08) |
+| AI Copilot | `DELETE` | `/api/v1/ai/conversations/{id}` | Delete user-owned conversation thread | Implemented (Phase 08) |
+| AI Copilot | `POST` | `/api/v1/ai/conversations/{id}/messages` | Run bounded LangGraph Copilot turn (`25/60s` rate limit) | Implemented (Phase 08) |
+| AI Copilot | `GET` | `/api/v1/ai/proposals` | List confirmation-gated AI action proposals | Implemented (Phase 08) |
+| AI Copilot | `POST` | `/api/v1/ai/proposals/{id}/approve` | Explicitly confirm and execute proposed action (`15/60s`) | Implemented (Phase 08) |
+| AI Copilot | `POST` | `/api/v1/ai/proposals/{id}/reject` | Reject proposed action cleanly without ledger mutation | Implemented (Phase 08) |
 
 ---
 
@@ -96,6 +104,5 @@ Every non-2xx API error returns a deterministic JSON payload:
 | :--- | :--- | :--- | :--- |
 | **Goals** | `/api/v1/goals` | `GET /`, `POST /`, `PATCH /{id}`, `POST /{id}/contributions`, `DELETE /{id}` | Planning Phase |
 | **Simulations** | `/api/v1/simulations` | `POST /run`, `GET /`, `GET /{id}`, `DELETE /{id}` | Simulation Phase |
-| **AI Conversations** | `/api/v1/ai` | `POST /conversations`, `GET /conversations`, `POST /conversations/{id}/messages`, `GET /proposals`, `POST /proposals/{id}/approve`, `POST /proposals/{id}/reject` | AI Copilot Phase |
 | **Reports** | `/api/v1/reports` | `POST /export`, `GET /jobs/{id}`, `GET /jobs/{id}/download` | Hardening Phase |
 | **Privacy & Settings** | `/api/v1/privacy` | `GET /settings`, `PATCH /settings`, `GET /sessions`, `DELETE /sessions/{id}`, `GET /audit-logs`, `POST /data-export`, `POST /account-deletion` | Hardening Phase |
