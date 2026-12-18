@@ -7,6 +7,13 @@ import type {
   CategoryCreateRequest,
   CategoryResponse,
   HealthResponse,
+  ImportBatchDetailResponse,
+  ImportConfirmRequest,
+  ImportConfirmResponse,
+  ImportJobSummaryResponse,
+  ImportListResponse,
+  ImportRowResponse,
+  ImportRowUpdateRequest,
   LoginRequest,
   ReadinessResponse,
   RegisterRequest,
@@ -57,7 +64,8 @@ export class ArthIQApiClient {
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set("Accept", "application/json");
-    if (init.body && !headers.has("Content-Type")) {
+    const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+    if (init.body && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
     if (this.getAccessToken) {
@@ -210,5 +218,81 @@ export class ArthIQApiClient {
     return this.request<AccountResponse>(`/accounts/${accountId}`, {
       method: "DELETE",
     });
+  }
+
+  public updateAccount(
+    accountId: string,
+    payload: {
+      name?: string | null;
+      institution_name?: string | null;
+      masked_number?: string | null;
+      credit_limit?: string | null;
+      notes?: string | null;
+    },
+  ): Promise<AccountResponse> {
+    return this.request<AccountResponse>(`/accounts/${accountId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public uploadImport(
+    kind: "csv" | "pdf" | "receipt",
+    formData: FormData,
+  ): Promise<ImportBatchDetailResponse> {
+    return this.request<ImportBatchDetailResponse>(`/imports/${kind}`, {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  public listImports(limit = 50, offset = 0): Promise<ImportListResponse> {
+    return this.request<ImportListResponse>(`/imports?limit=${limit}&offset=${offset}`);
+  }
+
+  public getImportDetail(importId: string): Promise<ImportBatchDetailResponse> {
+    return this.request<ImportBatchDetailResponse>(`/imports/${importId}`);
+  }
+
+  public updateImportRow(
+    importId: string,
+    rowId: string,
+    payload: ImportRowUpdateRequest,
+  ): Promise<ImportRowResponse> {
+    return this.request<ImportRowResponse>(`/imports/${importId}/rows/${rowId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public confirmImport(
+    importId: string,
+    payload: ImportConfirmRequest,
+  ): Promise<ImportConfirmResponse> {
+    return this.request<ImportConfirmResponse>(`/imports/${importId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public cancelImport(importId: string): Promise<ImportJobSummaryResponse> {
+    return this.request<ImportJobSummaryResponse>(`/imports/${importId}/cancel`, {
+      method: "POST",
+    });
+  }
+
+  public async fetchDocumentBlob(documentId: string): Promise<Blob> {
+    const headers = new Headers();
+    if (this.getAccessToken) {
+      const token = await this.getAccessToken();
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+    }
+    const response = await fetch(`${this.baseUrl}/imports/documents/${documentId}`, { headers });
+    if (!response.ok) {
+      throw new ArthIQApiError(response.status, `HTTP_${response.status}`, response.statusText);
+    }
+    return response.blob();
   }
 }

@@ -160,12 +160,23 @@ class AccountImport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     statement_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID_TYPE, ForeignKey("account_statements.id", ondelete="SET NULL"), nullable=True
     )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID_TYPE, ForeignKey("uploaded_documents.id", ondelete="SET NULL"), nullable=True
+    )
     source_format: Mapped[str] = mapped_column(String(24), nullable=False)
     file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
     total_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     committed_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     duplicate_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    invalid_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stated_closing_balance: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
+    reconciliation_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="pending"
+    )
+    reconciliation_diff: Mapped[Decimal | None] = mapped_column(MONEY_NUMERIC, nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     metadata_json: Mapped[dict[str, object]] = mapped_column(
         JSON_VARIANT, nullable=False, default=dict

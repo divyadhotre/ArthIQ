@@ -55,10 +55,12 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_result_backend: str = "redis://localhost:6379/2"
 
-    # Private Storage
+    # Private Storage & Ingestion
     storage_backend: Literal["local", "s3"] = "local"
     local_storage_root: str = "./storage/private_documents"
     max_upload_size_bytes: int = Field(default=10_485_760, ge=1024, le=52_428_800)
+    max_pdf_pages: int = Field(default=100, ge=1, le=500)
+    tesseract_cmd: str = ""
 
     # AI Provider (Optional in Phase 01)
     llm_provider: Literal["none", "gemini", "openai", "anthropic", "ollama"] = "none"
