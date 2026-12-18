@@ -18,10 +18,19 @@ from app.schemas.common import ErrorDetail, ErrorResponse
 
 OPENAPI_TAGS = [
     {"name": "Health", "description": "Liveness and readiness diagnostics."},
-    {"name": "Authentication", "description": "Registration, login, rotating refresh tokens, and recovery."},
+    {
+        "name": "Authentication",
+        "description": "Registration, login, rotating refresh tokens, and recovery.",
+    },
     {"name": "Users", "description": "Authenticated user profile and preferences."},
-    {"name": "Accounts", "description": "Financial accounts, opening balances, and derived balances."},
-    {"name": "Transactions", "description": "Authoritative Decimal ledger, transfers, refunds, search, and summaries."},
+    {
+        "name": "Accounts",
+        "description": "Financial accounts, opening balances, and derived balances.",
+    },
+    {
+        "name": "Transactions",
+        "description": "Authoritative Decimal ledger, transfers, refunds, search, and summaries.",
+    },
 ]
 
 
@@ -71,10 +80,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request_id=request_id_ctx.get(),
             )
         )
-        return JSONResponse(status_code=exc.status_code, content=payload.model_dump(), headers=headers)
+        return JSONResponse(
+            status_code=exc.status_code, content=payload.model_dump(), headers=headers
+        )
 
     @application.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def http_exception_handler(
+        _request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
         payload = ErrorResponse(
             error=ErrorDetail(
                 code=f"HTTP_{exc.status_code}",

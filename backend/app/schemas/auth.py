@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -14,6 +15,15 @@ def _normalize_email(value: str) -> str:
         raise ValueError("Invalid email address format")
     if len(cleaned) > 320:
         raise ValueError("Email address exceeds maximum length")
+    return cleaned
+
+
+def _validate_timezone(value: str) -> str:
+    cleaned = value.strip()
+    try:
+        ZoneInfo(cleaned)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Unknown IANA timezone: {cleaned!r}") from exc
     return cleaned
 
 
@@ -28,6 +38,11 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_email(cls, v: str) -> str:
         return _normalize_email(v)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str) -> str:
+        return _validate_timezone(v)
 
 
 class LoginRequest(BaseModel):
@@ -62,6 +77,10 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=16, max_length=512)
     new_password: str = Field(min_length=12, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=512)
 
 
 class UserSummary(BaseModel):

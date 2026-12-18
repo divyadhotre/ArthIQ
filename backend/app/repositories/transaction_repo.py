@@ -53,9 +53,38 @@ class TransactionRepository:
         )
         return self._db.scalar(stmt)
 
-    def get_or_create_merchant(
-        self, *, user_id: uuid.UUID, display_name: str
-    ) -> Merchant:
+    def list_categories_for_user(self, user_id: uuid.UUID) -> list[TransactionCategory]:
+        stmt = (
+            select(TransactionCategory)
+            .where(
+                or_(TransactionCategory.user_id.is_(None), TransactionCategory.user_id == user_id)
+            )
+            .order_by(TransactionCategory.is_system.desc(), TransactionCategory.name.asc())
+        )
+        return list(self._db.scalars(stmt).all())
+
+    def get_category_by_slug(self, user_id: uuid.UUID, slug: str) -> TransactionCategory | None:
+        stmt = select(TransactionCategory).where(
+            TransactionCategory.slug == slug,
+            or_(TransactionCategory.user_id.is_(None), TransactionCategory.user_id == user_id),
+        )
+        return self._db.scalar(stmt)
+
+    def create_category(
+        self, *, user_id: uuid.UUID, slug: str, name: str, kind: str
+    ) -> TransactionCategory:
+        cat = TransactionCategory(
+            user_id=user_id,
+            slug=slug,
+            name=name,
+            kind=kind,
+            is_system=False,
+        )
+        self._db.add(cat)
+        self._db.flush()
+        return cat
+
+    def get_or_create_merchant(self, *, user_id: uuid.UUID, display_name: str) -> Merchant:
         normalized = " ".join(display_name.strip().lower().split())
         stmt = select(Merchant).where(
             Merchant.normalized_name == normalized,
@@ -148,9 +177,7 @@ class TransactionRepository:
         total = self._db.scalar(stmt)
         return Decimal(str(total or "0")).quantize(Decimal("0.0001"))
 
-    def list_for_account(
-        self, user_id: uuid.UUID, account_id: uuid.UUID
-    ) -> list[Transaction]:
+    def list_for_account(self, user_id: uuid.UUID, account_id: uuid.UUID) -> list[Transaction]:
         stmt = (
             select(Transaction)
             .where(Transaction.user_id == user_id, Transaction.account_id == account_id)
@@ -232,7 +259,11 @@ class TransactionRepository:
         }.get(sort_by, Transaction.transaction_date)
         order_fn = asc if sort_order == "asc" else desc
 
-        items_stmt = stmt.order_by(order_fn(sort_col), desc(Transaction.created_at)).limit(limit).offset(offset)
+        items_stmt = (
+            stmt.order_by(order_fn(sort_col), desc(Transaction.created_at))
+            .limit(limit)
+            .offset(offset)
+        )
         return list(self._db.scalars(items_stmt).all()), total
 
     def list_history(

@@ -23,6 +23,7 @@ from app.schemas.auth import (
     RefreshTokenRequest,
     RegisterRequest,
     ResetPasswordRequest,
+    VerifyEmailRequest,
 )
 from app.services.auth_service import AuthService
 
@@ -158,3 +159,24 @@ def reset_password(
         ip_address=get_client_ip(request),
     )
     return MessageResponse(message="Password updated and existing sessions revoked.")
+
+
+@router.post(
+    "/verify-email",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("auth_verify_email", max_requests=10, window_seconds=60))],
+    summary="Verify user email address using time-limited token",
+)
+def verify_email(
+    payload: VerifyEmailRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> MessageResponse:
+    service = AuthService(db, settings)
+    service.verify_email(
+        payload,
+        request_id=get_request_id(),
+        ip_address=get_client_ip(request),
+    )
+    return MessageResponse(message="Email verified successfully.")

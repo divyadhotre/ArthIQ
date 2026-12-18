@@ -44,6 +44,7 @@ Every non-2xx API error returns a deterministic JSON payload:
 | Auth | `POST` | `/api/v1/auth/logout` | Revoke current family or all user sessions | Implemented (Phase 03) |
 | Auth | `POST` | `/api/v1/auth/forgot-password` | Queue reset token without email enumeration (`202`) | Implemented (Phase 03) |
 | Auth | `POST` | `/api/v1/auth/reset-password` | Verify hashed reset token, update password, revoke sessions | Implemented (Phase 03) |
+| Auth | `POST` | `/api/v1/auth/verify-email` | Verify user email address using time-limited token | Implemented (Phase 03) |
 | Users | `GET` | `/api/v1/users/me` | Fetch authenticated user profile & preferences | Implemented (Phase 03) |
 | Users | `PATCH` | `/api/v1/users/me` | Update profile, timezone, cycle day, theme & AI consent | Implemented (Phase 03) |
 | Accounts | `GET` | `/api/v1/accounts` | List user accounts with derived ledger/available/reconciled balances | Implemented (Phase 03) |
@@ -55,6 +56,8 @@ Every non-2xx API error returns a deterministic JSON payload:
 | Transactions | `POST` | `/api/v1/transactions` | Atomic create (supports `Idempotency-Key`, 2-leg transfers, refunds, reversals) | Implemented (Phase 03) |
 | Transactions | `GET` | `/api/v1/transactions/summary` | Transfer-neutral Decimal cash-flow summary | Implemented (Phase 03) |
 | Transactions | `GET` | `/api/v1/transactions/search` | Search transactions by merchant, description, or notes | Implemented (Phase 03) |
+| Transactions | `GET` | `/api/v1/transactions/categories` | List system and user-defined transaction categories | Implemented (Phase 03) |
+| Transactions | `POST` | `/api/v1/transactions/categories` | Create custom user transaction category | Implemented (Phase 03) |
 | Transactions | `GET` | `/api/v1/transactions/{id}` | Get single user-owned transaction | Implemented (Phase 03) |
 | Transactions | `PATCH` | `/api/v1/transactions/{id}` | Update metadata/category with `transaction_history` & feedback | Implemented (Phase 03) |
 | Transactions | `DELETE` | `/api/v1/transactions/{id}` | Void transaction (and paired transfer leg) preserving audit history | Implemented (Phase 03) |

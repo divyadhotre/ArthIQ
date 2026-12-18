@@ -47,9 +47,7 @@ class AccountRepository:
         self._db.flush()
         return custom
 
-    def list_accounts(
-        self, user_id: uuid.UUID, *, include_archived: bool = False
-    ) -> list[Account]:
+    def list_accounts(self, user_id: uuid.UUID, *, include_archived: bool = False) -> list[Account]:
         stmt = (
             select(Account)
             .options(selectinload(Account.account_type))

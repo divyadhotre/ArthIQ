@@ -5,10 +5,9 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-from pydantic import BaseModel, ValidationError
-
 from app.core.logging import REDACTED_VALUE, redact_sensitive
 from app.core.money import CurrencyCode, ExactMoney, PositiveExactMoney
+from pydantic import BaseModel, ValidationError
 
 
 class _SampleMoneyModel(BaseModel):

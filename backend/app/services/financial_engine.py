@@ -9,13 +9,38 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Protocol, Union
 
 from app.core.exceptions import DomainValidationError
 from app.core.money import MONEY_SCALE
 
+if TYPE_CHECKING:
+    from app.models.transactions import Transaction
+
 ZERO = Decimal("0.0000")
 HUNDRED = Decimal("100.0000")
+
+
+class LedgerEntryLike(Protocol):
+    """Minimal ledger entry protocol for deterministic financial calculations."""
+
+    currency: str
+    status: str
+    transaction_type: str
+    direction: str
+    amount: Decimal
+    source: str
+    category_id: uuid.UUID | None
+
+
+class ContributionLike(Protocol):
+    """Minimal savings goal contribution protocol."""
+
+    amount: Decimal
+
+
+LedgerEntry = Union[LedgerEntryLike, "Transaction"]
 
 
 def _q(value: Decimal) -> Decimal:
@@ -86,14 +111,15 @@ def _assert_single_currency(currencies: set[str]) -> str:
         return "INR"
     if len(currencies) > 1:
         raise DomainValidationError(
-            "Cross-currency aggregation requires explicit FX conversion; mixed currencies rejected.",
+            "Cross-currency aggregation requires explicit FX conversion; "
+            "mixed currencies rejected.",
             error_code="MIXED_CURRENCY_AGGREGATION",
         )
     return next(iter(currencies))
 
 
 def compute_account_balances(
-    transactions: Iterable[object],
+    transactions: Iterable[LedgerEntry],
     *,
     currency: str = "INR",
     normal_balance: str = "asset",
@@ -105,7 +131,8 @@ def compute_account_balances(
     - Voided transactions never affect any balance.
     - Ledger balance sums posted + reconciled entries (including opening-balance adjustments).
     - Available balance reduces asset balances by pending debits immediately while ignoring
-      unsettled pending credits; for credit cards with a limit, available = limit + ledger + pending_debits.
+      unsettled pending credits; for credit cards with a limit,
+      available = limit + ledger + pending_debits.
     """
     ledger = ZERO
     reconciled = ZERO
@@ -113,19 +140,19 @@ def compute_account_balances(
     pending_credits = ZERO
 
     for tx in transactions:
-        tx_currency = getattr(tx, "currency")
+        tx_currency = tx.currency
         if tx_currency != currency:
             raise DomainValidationError(
                 f"Transaction currency {tx_currency} does not match account currency {currency}.",
                 error_code="CURRENCY_MISMATCH",
             )
-        status = getattr(tx, "status")
+        status = tx.status
         if status == "voided":
             continue
 
         effect = signed_account_effect(
-            direction=getattr(tx, "direction"),
-            amount=Decimal(getattr(tx, "amount")),
+            direction=tx.direction,
+            amount=Decimal(tx.amount),
         )
         if status == "pending":
             if effect < ZERO:
@@ -153,7 +180,7 @@ def compute_account_balances(
 
 
 def compute_cashflow_summary(
-    transactions: Iterable[object], *, default_currency: str = "INR"
+    transactions: Iterable[LedgerEntry], *, default_currency: str = "INR"
 ) -> CashFlowSummary:
     """Compute transfer-neutral income, expense, refund, and net cash-flow summary.
 
@@ -161,7 +188,8 @@ def compute_cashflow_summary(
     - Considers only `posted` and `reconciled` entries (`pending` and `voided` excluded).
     - Internal `transfer` entries never inflate income or expense totals.
     - `refund` entries offset `gross_expense` (`net_expense = gross_expense - total_refunds`).
-    - `opening_balance` adjustments are excluded from period cash flow; manual adjustments are tracked separately.
+    - `opening_balance` adjustments are excluded from period cash flow;
+      manual adjustments are tracked separately.
     """
     currencies: set[str] = set()
     gross_income = ZERO
@@ -173,16 +201,14 @@ def compute_cashflow_summary(
     count = 0
 
     for tx in transactions:
-        status = getattr(tx, "status")
-        if status not in ("posted", "reconciled"):
+        if tx.status not in ("posted", "reconciled"):
             continue
 
         count += 1
-        currencies.add(getattr(tx, "currency"))
-        tx_type = getattr(tx, "transaction_type")
-        direction = getattr(tx, "direction")
-        amount = Decimal(getattr(tx, "amount"))
-        source = getattr(tx, "source", "manual")
+        currencies.add(tx.currency)
+        tx_type = tx.transaction_type
+        direction = tx.direction
+        amount = Decimal(tx.amount)
 
         if tx_type == "income":
             gross_income += amount
@@ -195,7 +221,7 @@ def compute_cashflow_summary(
                 transfer_volume += amount
         elif tx_type == "reversal":
             net_reversals += signed_account_effect(direction=direction, amount=amount)
-        elif tx_type == "adjustment" and source != "opening_balance":
+        elif tx_type == "adjustment" and tx.source != "opening_balance":
             net_adjustments += signed_account_effect(direction=direction, amount=amount)
 
     resolved_currency = _assert_single_currency(currencies) if currencies else default_currency
@@ -224,18 +250,18 @@ def compute_cashflow_summary(
     )
 
 
-def compute_category_totals(transactions: Iterable[object]) -> list[CategoryTotal]:
-    """Compute net expense per category (gross expense minus linked/categorized refunds), excluding transfers."""
+def compute_category_totals(transactions: Iterable[LedgerEntry]) -> list[CategoryTotal]:
+    """Compute net expense per category (gross minus refunds), excluding transfers."""
     buckets: dict[uuid.UUID | None, list[Decimal]] = {}
 
     for tx in transactions:
-        if getattr(tx, "status") not in ("posted", "reconciled"):
+        if tx.status not in ("posted", "reconciled"):
             continue
-        tx_type = getattr(tx, "transaction_type")
+        tx_type = tx.transaction_type
         if tx_type not in ("expense", "refund"):
             continue
-        cat_id = getattr(tx, "category_id")
-        amount = Decimal(getattr(tx, "amount"))
+        cat_id = tx.category_id
+        amount = Decimal(tx.amount)
         if cat_id not in buckets:
             buckets[cat_id] = [ZERO, ZERO]
         if tx_type == "expense":
@@ -257,7 +283,7 @@ def compute_category_totals(transactions: Iterable[object]) -> list[CategoryTota
 
 
 def compute_budget_consumption(
-    transactions: Iterable[object],
+    transactions: Iterable[LedgerEntry],
     *,
     category_ids: set[uuid.UUID],
     limit_amount: Decimal,
@@ -268,12 +294,12 @@ def compute_budget_consumption(
 
     spent = ZERO
     for tx in transactions:
-        if getattr(tx, "status") not in ("posted", "reconciled"):
+        if tx.status not in ("posted", "reconciled"):
             continue
-        if getattr(tx, "category_id") not in category_ids:
+        if tx.category_id not in category_ids:
             continue
-        tx_type = getattr(tx, "transaction_type")
-        amount = Decimal(getattr(tx, "amount"))
+        tx_type = tx.transaction_type
+        amount = Decimal(tx.amount)
         if tx_type == "expense":
             spent += amount
         elif tx_type == "refund":
@@ -293,9 +319,9 @@ def compute_budget_consumption(
     )
 
 
-def compute_savings_contributions_total(contributions: Iterable[object]) -> Decimal:
+def compute_savings_contributions_total(contributions: Iterable[ContributionLike]) -> Decimal:
     """Sum exact Decimal savings goal contributions."""
     total = ZERO
     for item in contributions:
-        total += Decimal(getattr(item, "amount"))
+        total += Decimal(item.amount)
     return _q(total)

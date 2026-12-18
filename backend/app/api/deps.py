@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import Depends, Request
@@ -63,7 +64,7 @@ def get_current_user(
     return AuthenticatedUser(id=user.id, email=user.email)
 
 
-def rate_limit(scope: str, *, max_requests: int, window_seconds: int):
+def rate_limit(scope: str, *, max_requests: int, window_seconds: int) -> Callable[..., None]:
     """Return a FastAPI dependency enforcing per-IP sliding-window limits."""
     rule = RateLimitRule(max_requests=max_requests, window_seconds=window_seconds)
 

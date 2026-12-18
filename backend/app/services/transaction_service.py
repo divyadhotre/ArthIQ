@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DomainValidationError, NotFoundError
+from app.core.exceptions import ConflictError, DomainValidationError, NotFoundError
+from app.core.seed import seed_system_reference_data
 from app.models.transactions import Transaction
 from app.repositories.account_repo import AccountRepository
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.transaction_repo import TransactionRepository
 from app.schemas.common import TransactionStatus, TransactionType
 from app.schemas.transactions import (
+    CategoryCreateRequest,
+    CategoryResponse,
     TransactionCreateRequest,
     TransactionCreateResponse,
     TransactionHistoryResponse,
@@ -78,9 +82,20 @@ class TransactionService:
         if idempotency_key:
             existing = self._transactions.get_by_idempotency_key(user_id, idempotency_key)
             if existing is not None:
-                return TransactionCreateResponse(transaction=_to_tx_response(existing))
+                paired: TransactionResponse | None = None
+                if (
+                    existing.transaction_type == TransactionType.TRANSFER.value
+                    and existing.linked_transaction_id is not None
+                ):
+                    linked = self._transactions.get_by_id(user_id, existing.linked_transaction_id)
+                    if linked is not None:
+                        paired = _to_tx_response(linked)
+                return TransactionCreateResponse(
+                    transaction=_to_tx_response(existing),
+                    paired_transaction=paired,
+                )
 
-        # Row-lock primary account during ledger write to serialize concurrent writes on same account
+        # Row-lock primary account to serialize concurrent writes on the same account
         account = self._accounts.get_account(user_id, payload.account_id, for_update=True)
         if account is None:
             raise NotFoundError("Account not found.")
@@ -88,12 +103,15 @@ class TransactionService:
             raise DomainValidationError("Cannot post transactions to an archived account.")
         if payload.currency != account.currency:
             raise DomainValidationError(
-                f"Transaction currency {payload.currency} does not match account currency {account.currency}."
+                f"Transaction currency {payload.currency} does not match "
+                f"account currency {account.currency}."
             )
 
-        if payload.category_id is not None:
-            if self._transactions.get_category_for_user(user_id, payload.category_id) is None:
-                raise NotFoundError("Transaction category not found.")
+        if (
+            payload.category_id is not None
+            and self._transactions.get_category_for_user(user_id, payload.category_id) is None
+        ):
+            raise NotFoundError("Transaction category not found.")
 
         merchant_id: uuid.UUID | None = None
         clean_merchant: str | None = None
@@ -297,10 +315,16 @@ class TransactionService:
     ) -> str:
         tx_type = payload.transaction_type
         if tx_type == TransactionType.INCOME:
+            if payload.direction is not None and payload.direction != "credit":
+                raise DomainValidationError("Income transactions must have credit direction.")
             return "credit"
         if tx_type == TransactionType.EXPENSE:
+            if payload.direction is not None and payload.direction != "debit":
+                raise DomainValidationError("Expense transactions must have debit direction.")
             return "debit"
         if tx_type == TransactionType.REFUND:
+            if payload.direction is not None and payload.direction != "credit":
+                raise DomainValidationError("Refund transactions must have credit direction.")
             if payload.linked_transaction_id is not None:
                 orig = self._transactions.get_by_id(user_id, payload.linked_transaction_id)
                 if orig is None:
@@ -326,13 +350,16 @@ class TransactionService:
                 raise NotFoundError("Original transaction for reversal not found.")
             if orig.status == "voided":
                 raise DomainValidationError("Cannot reverse a voided transaction.")
-            return "credit" if orig.direction == "debit" else "debit"
+            expected = "credit" if orig.direction == "debit" else "debit"
+            if payload.direction is not None and payload.direction != expected:
+                raise DomainValidationError(
+                    f"Reversal direction must be {expected!r} to offset original transaction."
+                )
+            return expected
         # Adjustment
         return payload.direction or "credit"
 
-    def get_transaction(
-        self, user_id: uuid.UUID, transaction_id: uuid.UUID
-    ) -> TransactionResponse:
+    def get_transaction(self, user_id: uuid.UUID, transaction_id: uuid.UUID) -> TransactionResponse:
         tx = self._transactions.get_by_id(user_id, transaction_id)
         if tx is None:
             raise NotFoundError("Transaction not found.")
@@ -356,6 +383,13 @@ class TransactionService:
         limit: int = 25,
         offset: int = 0,
     ) -> TransactionListResponse:
+        norm_from = _to_utc(date_from) if date_from else None
+        norm_to = _to_utc(date_to) if date_to else None
+        if norm_from is not None and norm_to is not None and norm_from > norm_to:
+            raise DomainValidationError("date_from must be earlier than or equal to date_to.")
+        if min_amount is not None and max_amount is not None and min_amount > max_amount:
+            raise DomainValidationError("min_amount cannot exceed max_amount.")
+
         items, total = self._transactions.list_paginated(
             user_id,
             account_id=account_id,
@@ -363,8 +397,8 @@ class TransactionService:
             status=status,
             category_id=category_id,
             search_query=search_query,
-            date_from=_to_utc(date_from) if date_from else None,
-            date_to=_to_utc(date_to) if date_to else None,
+            date_from=norm_from,
+            date_to=norm_to,
             min_amount=min_amount,
             max_amount=max_amount,
             sort_by=sort_by,
@@ -399,7 +433,10 @@ class TransactionService:
                 raise NotFoundError("Transaction category not found.")
             prev_cat = tx.category_id
             tx.category_id = payload.category_id
-            diff["category_id"] = {"old": str(prev_cat) if prev_cat else None, "new": str(payload.category_id)}
+            diff["category_id"] = {
+                "old": str(prev_cat) if prev_cat else None,
+                "new": str(payload.category_id),
+            }
             self._transactions.add_feedback(
                 user_id=user_id,
                 transaction_id=tx.id,
@@ -411,7 +448,9 @@ class TransactionService:
         if payload.merchant_name is not None:
             clean = payload.merchant_name.strip()
             if clean:
-                merchant = self._transactions.get_or_create_merchant(user_id=user_id, display_name=clean)
+                merchant = self._transactions.get_or_create_merchant(
+                    user_id=user_id, display_name=clean
+                )
                 tx.merchant_id = merchant.id
                 tx.merchant_name = merchant.display_name
                 diff["merchant_name"] = merchant.display_name
@@ -421,7 +460,11 @@ class TransactionService:
         if payload.posting_date is not None:
             tx.posting_date = payload.posting_date
             diff["posting_date"] = str(payload.posting_date)
-        if payload.status is not None and payload.status != TransactionStatus.VOIDED:
+        if payload.status == TransactionStatus.VOIDED:
+            raise DomainValidationError(
+                "Use DELETE /api/v1/transactions/{id} to void a transaction."
+            )
+        if payload.status is not None:
             tx.status = payload.status.value
             diff["status"] = tx.status
         if payload.user_confirmed is not None:
@@ -475,7 +518,9 @@ class TransactionService:
 
         # If this is one leg of an internal transfer, void the paired leg atomically
         if tx.linked_transaction_id is not None and tx.transaction_type == "transfer":
-            paired = self._transactions.get_by_id(user_id, tx.linked_transaction_id, for_update=True)
+            paired = self._transactions.get_by_id(
+                user_id, tx.linked_transaction_id, for_update=True
+            )
             if paired is not None and paired.status != TransactionStatus.VOIDED.value:
                 paired.status = TransactionStatus.VOIDED.value
                 self._transactions.add_history(
@@ -504,11 +549,16 @@ class TransactionService:
         date_from: datetime | None = None,
         date_to: datetime | None = None,
     ) -> TransactionSummaryResponse:
+        norm_from = _to_utc(date_from) if date_from else None
+        norm_to = _to_utc(date_to) if date_to else None
+        if norm_from is not None and norm_to is not None and norm_from > norm_to:
+            raise DomainValidationError("date_from must be earlier than or equal to date_to.")
+
         txs = self._transactions.list_for_user_window(
             user_id,
             account_id=account_id,
-            date_from=_to_utc(date_from) if date_from else None,
-            date_to=_to_utc(date_to) if date_to else None,
+            date_from=norm_from,
+            date_to=norm_to,
         )
         summary = compute_cashflow_summary(txs)
         return TransactionSummaryResponse(
@@ -523,6 +573,45 @@ class TransactionService:
             net_cash_flow=summary.net_cash_flow,
             savings_rate_pct=summary.savings_rate_pct,
             transaction_count=summary.transaction_count,
+        )
+
+    def list_categories(self, user_id: uuid.UUID) -> list[CategoryResponse]:
+        seed_system_reference_data(self._db)
+        rows = self._transactions.list_categories_for_user(user_id)
+        return [
+            CategoryResponse(
+                id=c.id,
+                slug=c.slug,
+                name=c.name,
+                kind=c.kind,  # type: ignore[arg-type]
+                is_system=c.is_system,
+            )
+            for c in rows
+        ]
+
+    def create_category(
+        self, user_id: uuid.UUID, payload: CategoryCreateRequest
+    ) -> CategoryResponse:
+        seed_system_reference_data(self._db)
+        clean_name = payload.name.strip()
+        slug = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-")
+        if not slug:
+            raise DomainValidationError("Category name must contain alphanumeric characters.")
+        if self._transactions.get_category_by_slug(user_id, slug) is not None:
+            raise ConflictError(f"Category '{clean_name}' already exists.")
+        cat = self._transactions.create_category(
+            user_id=user_id,
+            slug=slug,
+            name=clean_name,
+            kind=payload.kind,
+        )
+        self._db.commit()
+        return CategoryResponse(
+            id=cat.id,
+            slug=cat.slug,
+            name=cat.name,
+            kind=cat.kind,  # type: ignore[arg-type]
+            is_system=cat.is_system,
         )
 
     def get_history(

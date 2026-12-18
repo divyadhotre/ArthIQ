@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
+from app.models.identity import User
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.users import UserMeResponse, UserMeUpdateRequest
@@ -81,15 +82,17 @@ class UserService:
         return self._to_response(user)
 
     @staticmethod
-    def _to_response(user: object) -> UserMeResponse:
-        profile = getattr(user, "profile")
-        prefs = getattr(user, "preferences")
+    def _to_response(user: User) -> UserMeResponse:
+        assert user.profile is not None
+        assert user.preferences is not None
+        profile = user.profile
+        prefs = user.preferences
         return UserMeResponse(
-            id=getattr(user, "id"),
-            email=getattr(user, "email"),
-            is_active=getattr(user, "is_active"),
-            email_verified_at=getattr(user, "email_verified_at"),
-            last_login_at=getattr(user, "last_login_at"),
+            id=user.id,
+            email=user.email,
+            is_active=user.is_active,
+            email_verified_at=user.email_verified_at,
+            last_login_at=user.last_login_at,
             full_name=profile.full_name,
             persona_type=profile.persona_type,
             default_currency=profile.default_currency,
