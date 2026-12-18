@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["tests", "../ml"]
+testpaths = ["tests", "../ml", "../ai/tests"]
 pythonpath = [".", ".."]
 addopts = "-ra -q"
 asyncio_default_fixture_loop_scope = "function"

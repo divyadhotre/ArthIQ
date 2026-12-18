@@ -120,12 +120,11 @@ export function SettingsScreen() {
 
         <ArthIQCard
           title="Scheduled Future Phases"
-          subtitle="Explicitly unavailable until upcoming backend & AI milestones"
+          subtitle="Explicitly unavailable until upcoming product milestones"
         >
           <Text style={[styles.meta, { color: t.text.secondary }]}>
             • Savings Goals & Contributions (Backend APIs deferred){"\n"}
-            • Counterfactual Purchase Simulator (Phase 08 deferred){"\n"}
-            • LangGraph Financial Copilot & PDF Reports Export (Phases 09–10 deferred)
+            • Counterfactual Purchase Simulator & PDF Reports Export (Deferred)
           </Text>
         </ArthIQCard>
 

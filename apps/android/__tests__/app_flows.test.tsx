@@ -367,4 +367,93 @@ describe("ArthIQ Android Full Authenticated & Offline Flows", () => {
       expect(screen.getByText(/Suggested "Dining & Food Delivery" \(92% via ml_classifier\)/)).toBeTruthy(),
     );
   });
+
+  test("AI Financial Copilot shows grounded response and confirms budget proposal", async () => {
+    const SecureStore = jest.requireMock("expo-secure-store") as {
+      setItemAsync: (k: string, v: string) => Promise<void>;
+    };
+    await SecureStore.setItemAsync("arthiq.auth.access_token", "tok-valid");
+    await SecureStore.setItemAsync("arthiq.auth.refresh_token", "rt-valid");
+    await SecureStore.setItemAsync("arthiq.auth.user_summary", JSON.stringify(mockUser));
+
+    const convSummary = {
+      id: "conv-1",
+      title: "Mobile Copilot",
+      status: "active",
+      created_at: "2026-12-18T10:00:00Z",
+      updated_at: "2026-12-18T10:00:00Z",
+    };
+    const pendingProposal = {
+      id: "prop-1",
+      conversation_id: "conv-1",
+      proposal_type: "create_budget",
+      diff_payload: { name: "Dining Budget", limit_amount: "8000.00", currency: "INR", period_type: "monthly" },
+      rationale: "Create monthly budget draft requiring explicit approval.",
+      status: "pending_confirmation",
+      decided_at: null,
+      created_at: "2026-12-18T10:01:00Z",
+    };
+    let proposalApproved = false;
+
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+      const jsonResp = (body: unknown, status = 200) =>
+        ({
+          ok: status >= 200 && status < 300,
+          status,
+          statusText: status === 200 ? "OK" : "Error",
+          json: async () => body,
+        }) as Response;
+
+      if (url.endsWith("/users/me")) return jsonResp({ ...mockUser, theme_mode: "light" });
+      if (url.includes("/accounts")) return jsonResp({ items: [mockAccount], total: 1 });
+      if (url.endsWith("/transactions/summary")) return jsonResp(mockSummary);
+      if (url.endsWith("/transactions/categories")) return jsonResp([]);
+      if (url.includes("/transactions")) return jsonResp({ items: [], total: 0, limit: 100, offset: 0 });
+      if (url.includes("/budgets")) return jsonResp(mockBudgetList);
+      if (url.includes("/imports")) return jsonResp({ items: [], total: 0 });
+      if (url.includes("/ml/budget-overrun")) return jsonResp(mockOverrun);
+      if (url.endsWith("/ai/conversations") && method === "GET") {
+        return jsonResp({ items: [convSummary], total: 1 });
+      }
+      if (url.endsWith(`/ai/conversations/${convSummary.id}`) && method === "GET") {
+        return jsonResp({
+          conversation: convSummary,
+          messages: [
+            {
+              id: "m-2",
+              conversation_id: convSummary.id,
+              role: "assistant",
+              content: "Net expense is ₹450.00 across Dining.",
+              tool_activity: [{ tool_name: "get_cashflow_summary", sanitized_args: { days: 30 }, duration_ms: 4, status: "ok" }],
+              evidence: [{ reference_type: "cashflow_summary", reference_id: "30d", label: "30d Cashflow" }],
+              created_at: "2026-12-18T10:01:00Z",
+            },
+          ],
+          proposals: [proposalApproved ? { ...pendingProposal, status: "approved" } : pendingProposal],
+        });
+      }
+      if (url.endsWith(`/ai/proposals/${pendingProposal.id}/approve`) && method === "POST") {
+        proposalApproved = true;
+        return jsonResp({
+          proposal: { ...pendingProposal, status: "approved", decided_at: "2026-12-18T10:02:00Z" },
+          executed_resource_id: "b-new-1",
+          message: "Budget created cleanly from confirmed proposal.",
+        });
+      }
+      return jsonResp({});
+    });
+
+    const screen = render(<App />);
+    await waitFor(() => expect(screen.getByText("Ask Copilot")).toBeTruthy());
+    fireEvent.press(screen.getByText("Ask Copilot"));
+
+    await waitFor(() => expect(screen.getByText("Net expense is ₹450.00 across Dining.")).toBeTruthy());
+    expect(screen.getByText("Confirm & Execute")).toBeTruthy();
+    fireEvent.press(screen.getByText("Confirm & Execute"));
+    await waitFor(() =>
+      expect(screen.getByText("Budget created cleanly from confirmed proposal.")).toBeTruthy(),
+    );
+  });
 });

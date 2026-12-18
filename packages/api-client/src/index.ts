@@ -2,6 +2,12 @@ import type {
   AccountCreateRequest,
   AccountListResponse,
   AccountResponse,
+  AIConversationDetailResponse,
+  AIConversationListResponse,
+  AIConversationSummaryResponse,
+  AIProposalDecisionResponse,
+  AIProposalListResponse,
+  AISendMessageResponse,
   AnomalyListResponse,
   ApiErrorResponse,
   AuthTokenResponse,
@@ -432,5 +438,54 @@ export class ArthIQApiClient {
     return this.request<SpendingBehaviourResponse>(
       `/ml/insights?currency=${encodeURIComponent(currency)}`,
     );
+  }
+
+  // --- Agentic AI Financial Copilot ---
+
+  public listAIConversations(): Promise<AIConversationListResponse> {
+    return this.request<AIConversationListResponse>("/ai/conversations");
+  }
+
+  public createAIConversation(title = "Financial Copilot"): Promise<AIConversationSummaryResponse> {
+    return this.request<AIConversationSummaryResponse>("/ai/conversations", {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    });
+  }
+
+  public getAIConversation(conversationId: string): Promise<AIConversationDetailResponse> {
+    return this.request<AIConversationDetailResponse>(`/ai/conversations/${conversationId}`);
+  }
+
+  public deleteAIConversation(conversationId: string): Promise<{ message: string }> {
+    return this.request<{ message: string }>(`/ai/conversations/${conversationId}`, {
+      method: "DELETE",
+    });
+  }
+
+  public sendAICopilotMessage(
+    conversationId: string,
+    content: string,
+  ): Promise<AISendMessageResponse> {
+    return this.request<AISendMessageResponse>(`/ai/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    });
+  }
+
+  public listAIProposals(): Promise<AIProposalListResponse> {
+    return this.request<AIProposalListResponse>("/ai/proposals");
+  }
+
+  public approveAIProposal(proposalId: string): Promise<AIProposalDecisionResponse> {
+    return this.request<AIProposalDecisionResponse>(`/ai/proposals/${proposalId}/approve`, {
+      method: "POST",
+    });
+  }
+
+  public rejectAIProposal(proposalId: string): Promise<AIProposalDecisionResponse> {
+    return this.request<AIProposalDecisionResponse>(`/ai/proposals/${proposalId}/reject`, {
+      method: "POST",
+    });
   }
 }
