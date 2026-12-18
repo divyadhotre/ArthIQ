@@ -595,3 +595,79 @@ export interface MLStatusResponse {
   registered_metrics: Record<string, unknown>;
   monitoring: Record<string, unknown>;
 }
+
+// --- Agentic AI Financial Copilot ---
+
+export interface AIConversationSummaryResponse {
+  id: string;
+  title: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AIConversationListResponse {
+  items: AIConversationSummaryResponse[];
+  total: number;
+}
+
+export interface AIToolActivityResponse {
+  tool_name: string;
+  sanitized_args: Record<string, unknown>;
+  duration_ms: number;
+  status: string;
+}
+
+export interface AIEvidenceRefResponse {
+  reference_type: string;
+  reference_id: string;
+  label: string;
+}
+
+export interface AIProposalResponse {
+  id: string;
+  conversation_id: string;
+  proposal_type: string;
+  diff_payload: Record<string, unknown>;
+  rationale: string;
+  status: "pending_confirmation" | "approved" | "rejected" | "expired";
+  decided_at: string | null;
+  created_at: string;
+}
+
+export interface AIMessageResponse {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  tool_activity: AIToolActivityResponse[];
+  evidence: AIEvidenceRefResponse[];
+  created_at: string;
+}
+
+export interface AIConversationDetailResponse {
+  conversation: AIConversationSummaryResponse;
+  messages: AIMessageResponse[];
+  proposals: AIProposalResponse[];
+}
+
+export interface AISendMessageResponse {
+  user_message: AIMessageResponse;
+  assistant_message: AIMessageResponse;
+  proposal: AIProposalResponse | null;
+  is_blocked: boolean;
+  block_reason_code: string | null;
+  provider_name: string;
+  model_name: string;
+}
+
+export interface AIProposalDecisionResponse {
+  proposal: AIProposalResponse;
+  executed_resource_id: string | null;
+  message: string;
+}
+
+export interface AIProposalListResponse {
+  items: AIProposalResponse[];
+  total: number;
+}

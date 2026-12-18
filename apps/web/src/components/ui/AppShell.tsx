@@ -25,6 +25,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/budgets", label: "Budgets", group: "planning" },
   { href: "/goals", label: "Savings Goals", group: "planning" },
   { href: "/insights", label: "Insights", group: "planning" },
+  { href: "/copilot", label: "AI Copilot", group: "planning" },
   { href: "/reports", label: "Reports", group: "account" },
   { href: "/settings", label: "Settings", group: "account" },
 ];

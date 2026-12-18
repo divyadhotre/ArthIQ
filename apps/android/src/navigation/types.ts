@@ -19,4 +19,5 @@ export type RootStackParamList = {
   TransactionDetail: { transactionId: string };
   TransactionForm: { editTransactionId?: string };
   BudgetsAndInsights: undefined;
+  Copilot: undefined;
 };

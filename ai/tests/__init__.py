@@ -1,1 +1,1 @@
-"""AI guardrail and agent test suite (Phase 09)."""
+"""Automated safety, grounding & unit tests for the ArthIQ Agentic AI Copilot."""

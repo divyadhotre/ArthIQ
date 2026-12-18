@@ -7,6 +7,7 @@ import { LoadingView } from "../components/States";
 import { AccountDetailScreen } from "../screens/AccountDetailScreen";
 import { AccountsScreen } from "../screens/AccountsScreen";
 import { BudgetsAndInsightsScreen } from "../screens/BudgetsAndInsightsScreen";
+import { CopilotScreen } from "../screens/CopilotScreen";
 import { ImportsScreen } from "../screens/ImportsScreen";
 import { LoginScreen } from "../screens/LoginScreen";
 import { OverviewScreen } from "../screens/OverviewScreen";
@@ -132,6 +133,11 @@ export function AppNavigator() {
             name="BudgetsAndInsights"
             component={BudgetsAndInsightsScreen}
             options={{ title: "Budgets & ML Intelligence" }}
+          />
+          <RootStack.Screen
+            name="Copilot"
+            component={CopilotScreen}
+            options={{ title: "AI Financial Copilot" }}
           />
         </RootStack.Navigator>
       )}

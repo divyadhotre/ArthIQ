@@ -50,6 +50,13 @@ OPENAPI_TAGS = [
             "forecasting, budget-overrun risk, and behaviour intelligence."
         ),
     },
+    {
+        "name": "AI Copilot",
+        "description": (
+            "LangGraph tool-grounded conversational assistant and "
+            "confirmation-gated write proposals."
+        ),
+    },
 ]
 
 

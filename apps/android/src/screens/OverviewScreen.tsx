@@ -149,6 +149,24 @@ export function OverviewScreen() {
             </ArthIQCard>
 
             <ArthIQCard
+              title="AI Financial Copilot"
+              subtitle="Grounded ledger Q&A, forecast insights & confirmed proposals"
+              rightAction={
+                <ArthIQButton
+                  label="Ask Copilot"
+                  onPress={() => navigation.navigate("Copilot")}
+                  variant="secondary"
+                  style={styles.smallBtn}
+                />
+              }
+            >
+              <Text style={[styles.bodyText, { color: t.text.secondary }]}>
+                Query verified spending trends, recurring bills, and draft monthly budgets requiring
+                your explicit confirmation.
+              </Text>
+            </ArthIQCard>
+
+            <ArthIQCard
               title="Budgets & Overrun Intelligence"
               subtitle={
                 budgets.length > 0
