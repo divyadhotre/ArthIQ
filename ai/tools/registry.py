@@ -8,12 +8,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from app.models.documents import ExtractedField, ExtractionJob, UploadedDocument
 from app.models.transactions import Transaction
 from app.services.account_service import AccountService
 from app.services.budget_service import BudgetService
+from app.services.goal_service import GoalService
 from app.services.ml_service import MLIntelligenceService
 from app.services.transaction_service import TransactionService
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,6 +37,7 @@ class EmptyToolInput(_StrictToolInput):
 
 class CashflowSummaryInput(_StrictToolInput):
     days: int = Field(default=30, ge=1, le=365)
+    mode: Literal["rolling", "calendar_month"] = "rolling"
 
 
 class SearchTransactionsInput(_StrictToolInput):
@@ -116,14 +118,75 @@ def _tool_get_cashflow_summary(
     ctx: ToolExecutionContext, args: CashflowSummaryInput
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
     now = datetime.now(UTC)
-    start = now - timedelta(days=args.days)
-    summary = TransactionService(ctx.db).get_summary(
+    if args.mode == "calendar_month":
+        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        window_label = f"this month ({start.strftime('%b %Y')})"
+        ref_id = f"month_{start.strftime('%Y_%m')}"
+    else:
+        start = now - timedelta(days=args.days)
+        window_label = f"last {args.days} days"
+        ref_id = f"last_{args.days}d"
+
+    tx_svc = TransactionService(ctx.db)
+    summary = tx_svc.get_summary(
         ctx.trusted_user_id,
         date_from=start,
         date_to=now,
     )
+    cats = {c.id: c.name for c in tx_svc.list_categories(ctx.trusted_user_id)}
+    window_txs = tx_svc.list_transactions(
+        ctx.trusted_user_id,
+        date_from=start,
+        date_to=now,
+        sort_by="amount",
+        sort_order="desc",
+        limit=100,
+        offset=0,
+    ).items
+
+    cat_totals: dict[str, Decimal] = {}
+    top_expenses: list[dict[str, object]] = []
+    for tx in window_txs:
+        if tx.status == "voided":
+            continue
+        cat_name = cats.get(tx.category_id, "Uncategorized") if tx.category_id else "Uncategorized"
+        if tx.transaction_type == "expense":
+            cat_totals[cat_name] = cat_totals.get(cat_name, Decimal("0.00")) + Decimal(tx.amount)
+            if len(top_expenses) < 5:
+                top_expenses.append(
+                    {
+                        "description": sanitize_untrusted_text(
+                            tx.merchant_name or tx.description, max_len=100
+                        ),
+                        "category": cat_name,
+                        "amount": str(tx.amount),
+                        "currency": tx.currency,
+                        "date": tx.transaction_date.date().isoformat(),
+                    }
+                )
+        elif tx.transaction_type == "refund" and cat_name in cat_totals:
+            cat_totals[cat_name] = max(Decimal("0.00"), cat_totals[cat_name] - Decimal(tx.amount))
+
+    net_total = sum(cat_totals.values(), Decimal("0.00"))
+    sorted_cats = sorted(cat_totals.items(), key=lambda kv: kv[1], reverse=True)
+    category_breakdown = [
+        {
+            "category_name": cname,
+            "amount": str(amt.quantize(Decimal("0.01"))),
+            "share_pct": (
+                str(((amt / net_total) * Decimal("100")).quantize(Decimal("0.1")))
+                if net_total > Decimal("0")
+                else "0.0"
+            ),
+        }
+        for cname, amt in sorted_cats[:6]
+        if amt > Decimal("0")
+    ]
+
     payload: dict[str, object] = {
         "window_days": args.days,
+        "window_mode": args.mode,
+        "window_label": window_label,
         "currency": summary.currency,
         "gross_income": str(summary.gross_income),
         "gross_expense": str(summary.gross_expense),
@@ -133,15 +196,14 @@ def _tool_get_cashflow_summary(
         "net_cash_flow": str(summary.net_cash_flow),
         "savings_rate_pct": str(summary.savings_rate_pct),
         "transaction_count": summary.transaction_count,
+        "category_breakdown": category_breakdown,
+        "top_expenses": top_expenses,
     }
     evidence = [
         {
             "reference_type": "cashflow_summary",
-            "reference_id": f"last_{args.days}d",
-            "label": (
-                f"{args.days}-day cash flow "
-                f"({summary.transaction_count} entries, transfers excluded)"
-            ),
+            "reference_id": ref_id,
+            "label": f"{window_label} cash flow ({summary.transaction_count} entries)",
         }
     ]
     return payload, evidence
@@ -439,10 +501,10 @@ def _tool_search_financial_context(
     )
 
     goals_notice: str | None = None
-    if "goal" in args.query.lower() or "simulation" in args.query.lower():
+    if "simulation" in args.query.lower():
         goals_notice = (
-            "Savings Goals tracking and Counterfactual Purchase Simulations are scheduled for a "
-            "future phase and are not yet active in the backend API."
+            "Counterfactual Purchase Simulations are scheduled for a future milestone and are "
+            "not yet active in the backend API."
         )
 
     snippets = [
@@ -474,6 +536,44 @@ def _tool_search_financial_context(
     )
 
 
+def _tool_get_savings_goals(
+    ctx: ToolExecutionContext, _args: EmptyToolInput
+) -> tuple[dict[str, object], list[dict[str, str]]]:
+    res = GoalService(ctx.db).list_goals(ctx.trusted_user_id, include_archived=False)
+    items = [
+        {
+            "id": str(g.id),
+            "name": sanitize_untrusted_text(g.name, max_len=120),
+            "target_amount": str(g.target_amount),
+            "contributed_amount": str(g.contributed_amount),
+            "remaining_amount": str(g.remaining_amount),
+            "progress_pct": str(g.progress_pct),
+            "required_monthly_saving": str(g.required_monthly_saving),
+            "target_date": g.target_date.isoformat(),
+            "status": g.status,
+            "currency": g.currency,
+        }
+        for g in res.items
+    ]
+    evidence = [
+        {
+            "reference_type": "savings_goal",
+            "reference_id": str(g.id),
+            "label": f"{sanitize_untrusted_text(g.name, max_len=60)} ({g.progress_pct}%)",
+        }
+        for g in res.items[:5]
+    ]
+    return (
+        {
+            "total_goals": res.total,
+            "total_target_amount": str(res.total_target_amount),
+            "total_contributed_amount": str(res.total_contributed_amount),
+            "goals": items,
+        },
+        evidence,
+    )
+
+
 _ToolEntry = tuple[
     type[_StrictToolInput],
     Callable[[ToolExecutionContext, Any], tuple[dict[str, object], list[dict[str, str]]]],
@@ -484,6 +584,7 @@ AUTHORISED_READ_TOOLS: dict[str, _ToolEntry] = {
     "get_cashflow_summary": (CashflowSummaryInput, _tool_get_cashflow_summary),
     "search_transactions": (SearchTransactionsInput, _tool_search_transactions),
     "get_budgets_and_overruns": (EmptyToolInput, _tool_get_budgets_and_overruns),
+    "get_savings_goals": (EmptyToolInput, _tool_get_savings_goals),
     "get_recurring_patterns": (EmptyToolInput, _tool_get_recurring_patterns),
     "get_anomalies": (EmptyToolInput, _tool_get_anomalies),
     "get_expense_forecast": (ExpenseForecastInput, _tool_get_expense_forecast),

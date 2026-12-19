@@ -44,6 +44,12 @@ OPENAPI_TAGS = [
         ),
     },
     {
+        "name": "Savings Goals",
+        "description": (
+            "Target savings goals and earmarked contributions without mutating ledger balances."
+        ),
+    },
+    {
         "name": "ML Intelligence",
         "description": (
             "Categorisation, merchant resolution, anomaly detection, recurring detection, "

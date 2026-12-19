@@ -23,6 +23,11 @@ import type {
   CategoryFeedbackResponse,
   CategoryResponse,
   ExpenseForecastResponse,
+  GoalContributionCreateRequest,
+  GoalCreateRequest,
+  GoalListResponse,
+  GoalResponse,
+  GoalUpdateRequest,
   HealthResponse,
   ImportBatchDetailResponse,
   ImportConfirmRequest,
@@ -73,6 +78,7 @@ export class ArthIQApiError extends Error {
 export interface ApiClientConfig {
   baseUrl: string;
   getAccessToken?: () => Promise<string | null> | string | null;
+  onUnauthorized?: () => Promise<string | null>;
 }
 
 /**
@@ -82,22 +88,41 @@ export interface ApiClientConfig {
 export class ArthIQApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken?: () => Promise<string | null> | string | null;
+  private readonly onUnauthorized?: () => Promise<string | null>;
+  private refreshInFlight: Promise<string | null> | null = null;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     if (config.getAccessToken) {
       this.getAccessToken = config.getAccessToken;
     }
+    if (config.onUnauthorized) {
+      this.onUnauthorized = config.onUnauthorized;
+    }
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async runSingleFlightRefresh(): Promise<string | null> {
+    if (!this.onUnauthorized) return null;
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.onUnauthorized().finally(() => {
+        this.refreshInFlight = null;
+      });
+    }
+    return this.refreshInFlight;
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    hasRetried = false,
+  ): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set("Accept", "application/json");
     const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
     if (init.body && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    if (this.getAccessToken) {
+    if (this.getAccessToken && !hasRetried) {
       const token = await this.getAccessToken();
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
@@ -108,6 +133,24 @@ export class ArthIQApiClient {
       ...init,
       headers,
     });
+
+    if (
+      response.status === 401 &&
+      !hasRetried &&
+      this.onUnauthorized &&
+      !path.startsWith("/auth/")
+    ) {
+      const freshToken = await this.runSingleFlightRefresh();
+      if (freshToken) {
+        const retryHeaders = new Headers(init.headers);
+        retryHeaders.set("Accept", "application/json");
+        if (init.body && !isFormData && !retryHeaders.has("Content-Type")) {
+          retryHeaders.set("Content-Type", "application/json");
+        }
+        retryHeaders.set("Authorization", `Bearer ${freshToken}`);
+        return this.request<T>(path, { ...init, headers: retryHeaders }, true);
+      }
+    }
 
     if (!response.ok) {
       let parsed: ApiErrorResponse | null = null;
@@ -486,6 +529,48 @@ export class ArthIQApiClient {
   public rejectAIProposal(proposalId: string): Promise<AIProposalDecisionResponse> {
     return this.request<AIProposalDecisionResponse>(`/ai/proposals/${proposalId}/reject`, {
       method: "POST",
+    });
+  }
+
+  // --- Savings Goals ---
+
+  public listGoals(includeArchived = false): Promise<GoalListResponse> {
+    return this.request<GoalListResponse>(
+      `/goals?include_archived=${includeArchived ? "true" : "false"}`,
+    );
+  }
+
+  public createGoal(payload: GoalCreateRequest): Promise<GoalResponse> {
+    return this.request<GoalResponse>("/goals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public getGoal(goalId: string): Promise<GoalResponse> {
+    return this.request<GoalResponse>(`/goals/${goalId}`);
+  }
+
+  public updateGoal(goalId: string, payload: GoalUpdateRequest): Promise<GoalResponse> {
+    return this.request<GoalResponse>(`/goals/${goalId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public archiveGoal(goalId: string): Promise<GoalResponse> {
+    return this.request<GoalResponse>(`/goals/${goalId}`, {
+      method: "DELETE",
+    });
+  }
+
+  public addGoalContribution(
+    goalId: string,
+    payload: GoalContributionCreateRequest,
+  ): Promise<GoalResponse> {
+    return this.request<GoalResponse>(`/goals/${goalId}/contributions`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
   }
 }

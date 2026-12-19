@@ -152,11 +152,25 @@ def parse_csv_statement(
 
         row_errors: list[str] = []
         raw_date = padded[col_map["date"]].strip()
+        raw_desc = padded[col_map["description"]].strip()
+
+        # Skip non-transaction opening/closing balance summary footer rows in bank CSV exports
+        if not raw_date and raw_desc.lower().startswith(
+            ("opening balance", "closing balance", "total", "brought forward", "carried forward")
+        ):
+            if "closing balance" in raw_desc.lower() and "balance" in col_map:
+                bal_raw = padded[col_map["balance"]].strip()
+                bal_amt, bal_dir, _ = (
+                    parse_decimal_amount(bal_raw) if bal_raw else (None, None, None)
+                )
+                if bal_amt is not None:
+                    last_balance = -bal_amt if bal_dir == "debit" else bal_amt
+            continue
+
         parsed_date = parse_indian_date(raw_date)
         if parsed_date is None:
             row_errors.append(f"Unparseable date: {raw_date!r}")
 
-        raw_desc = padded[col_map["description"]].strip()
         if not raw_desc:
             row_errors.append("Missing transaction description")
 

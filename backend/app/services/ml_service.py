@@ -591,7 +591,10 @@ class MLIntelligenceService:
             for tx in txs
         ]
         summary = analyze_spending_behaviour(
-            inputs, recurring_patterns=recurring, currency=currency
+            inputs,
+            recurring_patterns=recurring,
+            currency=currency,
+            reference_now=datetime.now(UTC),
         )
         return SpendingBehaviourResponse(
             currency=summary.currency,

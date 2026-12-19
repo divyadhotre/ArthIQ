@@ -23,6 +23,16 @@ export default function LoginPage() {
   const [persona, setPersona] = useState("salaried");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [expiredNotice, setExpiredNotice] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("expired") === "1") {
+        setExpiredNotice(true);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (!sessionLoading && user) {
@@ -112,6 +122,13 @@ export default function LoginPage() {
         padding="lg"
       >
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {expiredNotice && !errorMsg && (
+            <NoticeBanner
+              tone="warning"
+              title="Session expired"
+              description="Your authentication session timed out. Please sign in again."
+            />
+          )}
           {errorMsg && <NoticeBanner tone="error" title="Authentication Error" description={errorMsg} />}
 
           {mode === "register" && (

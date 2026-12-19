@@ -80,7 +80,8 @@ class ArthIQMLInferenceEngine:
 
             if self._auto_bootstrap:
                 logger.info(
-                    "Bootstrapping registered categorizer artifact v%s", ACTIVE_CATEGORIZER_VERSION
+                    "Bootstrapping registered categorizer artifact v%s",
+                    ACTIVE_CATEGORIZER_VERSION,
                 )
                 pipe, manifest = train_and_register_categorizer(version=ACTIVE_CATEGORIZER_VERSION)
                 self._pipeline = pipe

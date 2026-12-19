@@ -8,7 +8,8 @@ import re
 _NOISE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(UPI|IMPS|NEFT|RTGS|POS|ATM|ACH|ECS|NACH|SI|BIL|INB)\b", re.IGNORECASE),
     re.compile(
-        r"\b(DR|CR|DEBIT|CREDIT|TXN|TRF|TRANSFER|PAYMENT|PAY|PURCHASE|WDL)\b", re.IGNORECASE
+        r"\b(DR|CR|DEBIT|CREDIT|TXN|TRF|TRANSFER|PAYMENT|PAY|PURCHASE|WDL)\b",
+        re.IGNORECASE,
     ),
     re.compile(r"@[a-z0-9._-]+", re.IGNORECASE),  # UPI VPA handles e.g. @okaxis, @ybl
     re.compile(r"\b(?:UTR|RRN|REF|TXNID|ORD|INV)[:/\-\s]*[A-Z0-9]+\b", re.IGNORECASE),

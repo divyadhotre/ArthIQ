@@ -36,6 +36,12 @@ export default function ImportsPage() {
   const [accountId, setAccountId] = useState("");
   const [closingBalance, setClosingBalance] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [showCsvMapping, setShowCsvMapping] = useState(false);
+  const [colDate, setColDate] = useState("");
+  const [colDescription, setColDescription] = useState("");
+  const [colDebit, setColDebit] = useState("");
+  const [colCredit, setColCredit] = useState("");
+  const [colAmount, setColAmount] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -105,6 +111,17 @@ export default function ImportsPage() {
       formData.append("file", selectedFile);
       if (closingBalance.trim() && uploadKind !== "receipt") {
         formData.append("stated_closing_balance", closingBalance.trim());
+      }
+      if (uploadKind === "csv") {
+        const mapping: Record<string, string> = {};
+        if (colDate.trim()) mapping.date = colDate.trim();
+        if (colDescription.trim()) mapping.description = colDescription.trim();
+        if (colDebit.trim()) mapping.debit = colDebit.trim();
+        if (colCredit.trim()) mapping.credit = colCredit.trim();
+        if (colAmount.trim()) mapping.amount = colAmount.trim();
+        if (Object.keys(mapping).length > 0) {
+          formData.append("column_mapping", JSON.stringify(mapping));
+        }
       }
       const batch = await client.uploadImport(uploadKind, formData);
       setActiveBatch(batch);
@@ -241,7 +258,28 @@ export default function ImportsPage() {
     >
       <div className="arthiq-grid-12">
         <div className="arthiq-col-12">
-          {errorMsg && <NoticeBanner tone="error" title="Ingestion Error" description={errorMsg} />}
+          {errorMsg && (
+            <NoticeBanner
+              tone="error"
+              title="Ingestion Error"
+              description={errorMsg}
+              action={
+                uploadKind === "pdf" ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setUploadKind("csv");
+                      setErrorMsg(null);
+                    }}
+                  >
+                    Try CSV Statement
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
           {statusBanner && (
             <div style={{ marginTop: errorMsg ? 10 : 0 }}>
               <NoticeBanner tone="success" title={statusBanner} />
@@ -287,6 +325,73 @@ export default function ImportsPage() {
                     placeholder="e.g., 48250.00"
                     monospace
                   />
+                )}
+                {uploadKind === "csv" && (
+                  <div
+                    style={{
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 12px",
+                      background: "var(--surface-sunken)",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setShowCsvMapping((prev) => !prev)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        color: "var(--text-secondary)",
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        display: "flex",
+                        width: "100%",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span>Custom CSV Column Mapping (optional)</span>
+                      <span>{showCsvMapping ? "Hide" : "Configure"}</span>
+                    </button>
+                    {showCsvMapping && (
+                      <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+                        <Input
+                          label="Date Column Header"
+                          value={colDate}
+                          onChange={(e) => setColDate(e.target.value)}
+                          placeholder="e.g., Txn Date"
+                        />
+                        <Input
+                          label="Description / Narration Column"
+                          value={colDescription}
+                          onChange={(e) => setColDescription(e.target.value)}
+                          placeholder="e.g., Particulars"
+                        />
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                          <Input
+                            label="Debit Column"
+                            value={colDebit}
+                            onChange={(e) => setColDebit(e.target.value)}
+                            placeholder="Withdrawal Amt."
+                          />
+                          <Input
+                            label="Credit Column"
+                            value={colCredit}
+                            onChange={(e) => setColCredit(e.target.value)}
+                            placeholder="Deposit Amt."
+                          />
+                        </div>
+                        <Input
+                          label="Single Signed Amount Column (if no Debit/Credit)"
+                          value={colAmount}
+                          onChange={(e) => setColAmount(e.target.value)}
+                          placeholder="e.g., Amount"
+                        />
+                      </div>
+                    )}
+                  </div>
                 )}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <label htmlFor="import-file-input" style={{ fontSize: 13, fontWeight: 500 }}>

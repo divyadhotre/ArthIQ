@@ -133,15 +133,38 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await page.getByLabel("Search").fill("UBER");
     await expect(page.getByText("UBER INDIA TRIP").first()).toBeVisible();
 
-    // 7. Verify live ML Insights, live Budgets & AI Copilot proposal confirmation flow
+    // 7. Verify live ML Insights, Manual Budget Creation, Savings Goals & AI Copilot confirmation
     await page.getByRole("link", { name: "Insights" }).first().click();
     await page.waitForURL("**/insights");
     await expect(page.getByText("Verified Savings Rate")).toBeVisible();
-    await expect(page.getByText("30-Day Expense Forecast (ML)")).toBeVisible();
+    await expect(page.getByText("30-Day Expense Forecast")).toBeVisible();
 
     await page.getByRole("link", { name: "Budgets" }).first().click();
     await page.waitForURL("**/budgets");
-    await expect(page.getByText("No active budgets created yet")).toBeVisible();
+    await expect(page.getByText("No active budgets yet")).toBeVisible();
+
+    // Create a manual budget directly on /budgets (verifying Indian comma formatting support)
+    await page.getByRole("button", { name: "+ New budget" }).click();
+    await page.getByLabel("Budget Name").fill("Transport Cap");
+    await page.getByLabel("Limit Amount (INR)").fill("1,500");
+    await page.getByRole("button", { name: "Save budget" }).click();
+    await expect(page.getByRole("heading", { name: "Transport Cap" })).toBeVisible();
+
+    // Navigate to dedicated /goals route and create + fund a Savings Goal (without mutating ledger balance)
+    await page.getByRole("link", { name: "Savings Goals" }).first().click();
+    await page.waitForURL("**/goals");
+    await expect(page.getByText("No savings goals created yet")).toBeVisible();
+    await page.getByRole("button", { name: "+ New goal" }).click();
+    await page.getByLabel("Goal Name").fill("Emergency Fund");
+    await page.getByLabel("Target Amount (INR)").fill("50,000");
+    await page.getByLabel("Target Date").fill("2028-12-31");
+    await page.getByRole("button", { name: "Save goal" }).click();
+    await expect(page.getByRole("heading", { name: "Emergency Fund" })).toBeVisible();
+    await page.getByRole("button", { name: "+ Contribute" }).first().click();
+    const contribDialog = page.getByRole("dialog", { name: "Update Emergency Fund" });
+    await contribDialog.getByLabel("Amount (INR)").fill("5000");
+    await contribDialog.getByRole("button", { name: "Record" }).click();
+    await expect(page.getByText("10.0% funded")).toBeVisible();
 
     await page.getByRole("link", { name: "AI Copilot" }).first().click();
     await page.waitForURL("**/copilot");
@@ -155,7 +178,8 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
 
     await page.getByRole("link", { name: "Budgets" }).first().click();
     await page.waitForURL("**/budgets");
-    await expect(page.getByText("Dining Budget")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dining Budget" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Transport Cap" })).toBeVisible();
 
     // 8. Verify Mobile Responsive Viewport (no horizontal overflow)
     await page.setViewportSize({ width: 375, height: 812 });

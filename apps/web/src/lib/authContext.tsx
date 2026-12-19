@@ -19,6 +19,7 @@ export interface AuthContextValue {
   user: UserSummary | null;
   accessToken: string | null;
   loading: boolean;
+  sessionExpired: boolean;
   client: ArthIQApiClient;
   login: (email: string, password: string) => Promise<void>;
   register: (payload: {
@@ -45,7 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserSummary | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const tokenRef = useRef<string | null>(null);
+  const refreshPromiseRef = useRef<Promise<string | null> | null>(null);
   const { setTheme } = useTheme();
 
   const updateToken = useCallback((token: string | null) => {
@@ -54,35 +57,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshSession = useCallback(async (): Promise<string | null> => {
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "refresh" }),
-      });
-      if (!res.ok) {
-        updateToken(null);
-        setUser(null);
-        return null;
-      }
-      const data = (await res.json()) as {
-        authenticated?: boolean;
-        access_token: string | null;
-        user: UserSummary | null;
-      };
-      if (!data.access_token || !data.user) {
-        updateToken(null);
-        setUser(null);
-        return null;
-      }
-      updateToken(data.access_token);
-      setUser(data.user);
-      return data.access_token;
-    } catch {
-      updateToken(null);
-      setUser(null);
-      return null;
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
     }
+
+    const promise = (async () => {
+      try {
+        const res = await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "refresh" }),
+        });
+        if (!res.ok) {
+          updateToken(null);
+          setUser(null);
+          setSessionExpired(true);
+          return null;
+        }
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          access_token: string | null;
+          user: UserSummary | null;
+        };
+        if (!data.access_token || !data.user) {
+          updateToken(null);
+          setUser(null);
+          return null;
+        }
+        updateToken(data.access_token);
+        setUser(data.user);
+        setSessionExpired(false);
+        return data.access_token;
+      } catch {
+        updateToken(null);
+        setUser(null);
+        return null;
+      } finally {
+        refreshPromiseRef.current = null;
+      }
+    })();
+
+    refreshPromiseRef.current = promise;
+    return promise;
   }, [updateToken]);
 
   useEffect(() => {
@@ -115,8 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       new ArthIQApiClient({
         baseUrl: getPublicApiBaseUrl(),
         getAccessToken: () => tokenRef.current,
+        onUnauthorized: () => refreshSession(),
       }),
-    [],
+    [refreshSession],
   );
 
   const login = useCallback(
@@ -137,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       updateToken(data.access_token);
       setUser(data.user);
+      setSessionExpired(false);
     },
     [updateToken],
   );
@@ -164,6 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       updateToken(data.access_token);
       setUser(data.user);
+      setSessionExpired(false);
     },
     [updateToken],
   );
@@ -177,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       updateToken(null);
       setUser(null);
+      setSessionExpired(false);
     },
     [updateToken],
   );
@@ -186,6 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       accessToken,
       loading,
+      sessionExpired,
       client,
       login,
       register,
@@ -193,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshSession,
       setUser,
     }),
-    [user, accessToken, loading, client, login, register, logout, refreshSession],
+    [user, accessToken, loading, sessionExpired, client, login, register, logout, refreshSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -213,9 +234,9 @@ export function useRequireAuth(): AuthContextValue {
 
   useEffect(() => {
     if (!auth.loading && !auth.user) {
-      router.replace("/login");
+      router.replace(auth.sessionExpired ? "/login?expired=1" : "/login");
     }
-  }, [auth.loading, auth.user, router]);
+  }, [auth.loading, auth.user, auth.sessionExpired, router]);
 
   return auth;
 }

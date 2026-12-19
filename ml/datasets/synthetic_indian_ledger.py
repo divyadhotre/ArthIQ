@@ -189,7 +189,10 @@ def generate_synthetic_ledger_dataset(
     rng = random.Random(seed)
     records: list[SyntheticTransactionRecord] = []
 
-    for cat_slug, tx_type, (min_amt, max_amt), merchant, templates in SYNTHETIC_CATEGORY_SPECS:
+    for cat_slug, tx_type, (
+        min_amt,
+        max_amt,
+    ), merchant, templates in SYNTHETIC_CATEGORY_SPECS:
         for idx in range(samples_per_category):
             tpl = templates[idx % len(templates)]
             city = _CITIES[(idx + rng.randint(0, 5)) % len(_CITIES)]

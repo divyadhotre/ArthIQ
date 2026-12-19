@@ -147,7 +147,10 @@ class DeterministicGroundedProvider:
             )
         ):
             days = 7 if "week" in msg else 30
-            calls.append(PlannedToolCall("get_cashflow_summary", {"days": days}))
+            mode = (
+                "calendar_month" if ("this month" in msg or "current month" in msg) else "rolling"
+            )
+            calls.append(PlannedToolCall("get_cashflow_summary", {"days": days, "mode": mode}))
             if any(
                 k in msg
                 for k in (
@@ -162,6 +165,9 @@ class DeterministicGroundedProvider:
                 )
             ):
                 calls.append(PlannedToolCall("get_spending_insights", {}))
+
+        if any(k in msg for k in ("goal", "target", "save", "saving")):
+            calls.append(PlannedToolCall("get_savings_goals", {}))
 
         if any(k in msg for k in ("budget", "overrun", "exceed")):
             calls.append(PlannedToolCall("get_budgets_and_overruns", {}))
@@ -178,14 +184,13 @@ class DeterministicGroundedProvider:
         if any(
             k in msg
             for k in (
-                "goal",
-                "savings goal",
                 "what is",
                 "how does",
                 "transfer",
                 "reconcil",
                 "receipt",
                 "explain",
+                "simulation",
             )
         ):
             calls.append(PlannedToolCall("search_financial_context", {"query": user_message[:250]}))
@@ -248,23 +253,80 @@ class DeterministicGroundedProvider:
 
             elif name == "get_cashflow_summary":
                 cur = str(data.get("currency", "INR"))
-                days = data.get("window_days", 30)
+                window_lbl = str(
+                    data.get("window_label", f"last {data.get('window_days', 30)} days")
+                )
                 tx_count = int(data.get("transaction_count", 0))
+                cats = data.get("category_breakdown", [])
+                top_exps = data.get("top_expenses", [])
                 if tx_count == 0:
                     sections.append(
-                        f"**Cash Flow — Last {days} Days (Actual)**: "
-                        "No posted transactions found in this window."
+                        f"**No verified cash-flow activity recorded for {window_lbl}.**\n"
+                        "Decision: Add or import transactions first to break down spending."
                     )
                 else:
+                    net_exp = data.get("net_expense")
+                    income = data.get("gross_income")
+                    net_cf = data.get("net_cash_flow")
+                    rate_pct = data.get("savings_rate_pct")
+                    xfer_vol = data.get("internal_transfer_volume")
+                    lines = [
+                        f"Income: {_fmt_inr(income, cur)} · "
+                        f"Net Expense: {_fmt_inr(net_exp, cur)} · "
+                        f"Net Cash Flow: {_fmt_inr(net_cf, cur)} (Savings rate: {rate_pct}%)."
+                    ]
+                    if cats:
+                        lead = cats[0]
+                        headline = (
+                            f"**Your biggest expense in {window_lbl} is "
+                            f"{lead['category_name']} ({lead['share_pct']}%).**"
+                        )
+                        cat_lines = [
+                            f"- {c['category_name']}: "
+                            f"{_fmt_inr(c['amount'], cur)} ({c['share_pct']}%)"
+                            for c in cats[:4]
+                        ]
+                        lines = [headline, *cat_lines]
+                        if top_exps:
+                            top_tx = top_exps[0]
+                            lines.append(
+                                f"Largest entry: {_fmt_inr(top_tx['amount'], cur)} "
+                                f"— {top_tx['description']}."
+                            )
+                        lines.append(
+                            f"Cash flow ({window_lbl}): Income {_fmt_inr(income, cur)} · "
+                            f"Net Expense {_fmt_inr(net_exp, cur)} · "
+                            f"Transfers excluded: {_fmt_inr(xfer_vol, cur)}."
+                        )
+                        lines.append(
+                            f"Decision: {lead['category_name']} drives {lead['share_pct']}% of "
+                            f"outflows in {window_lbl}; consider tightening a category cap."
+                        )
+                    else:
+                        lines.insert(0, f"**Cash Flow Summary ({window_lbl} · Actual Ledger):**")
+                        lines.append(
+                            f"Transfers excluded: {_fmt_inr(xfer_vol, cur)} · "
+                            f"Refunds offset: {_fmt_inr(data.get('total_refunds'), cur)}."
+                        )
+                    sections.append("\n".join(lines))
+
+            elif name == "get_savings_goals":
+                items = data.get("goals", [])
+                if not items:
                     sections.append(
-                        f"**Cash Flow — Last {days} Days (Actual)**: "
-                        f"Income {_fmt_inr(data.get('gross_income'), cur)}, "
-                        f"Net Expense {_fmt_inr(data.get('net_expense'), cur)} "
-                        f"(Refunds offset: {_fmt_inr(data.get('total_refunds'), cur)}; "
-                        "Internal transfers excluded: "
-                        f"{_fmt_inr(data.get('internal_transfer_volume'), cur)}), "
-                        f"Net Cash Flow {_fmt_inr(data.get('net_cash_flow'), cur)} "
-                        f"(Savings rate: {data.get('savings_rate_pct')}%)."
+                        "**Savings Goals**: You have no active savings goals yet.\n"
+                        "Decision: Create a target goal on Savings Goals to track monthly pace."
+                    )
+                else:
+                    lines = [
+                        f"- {g['name']}: {_fmt_inr(g['contributed_amount'], g['currency'])} / "
+                        f"{_fmt_inr(g['target_amount'], g['currency'])} "
+                        f"({g['progress_pct']}%, target {g['target_date']})"
+                        for g in items[:4]
+                    ]
+                    sections.append(
+                        f"**Active Savings Goals ({data.get('total_goals', len(items))})**:\n"
+                        + "\n".join(lines)
                     )
 
             elif name == "search_transactions":

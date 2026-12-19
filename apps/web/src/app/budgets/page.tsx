@@ -10,6 +10,7 @@ import { AppShell } from "@/components/ui/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataCard } from "@/components/ui/DataCard";
+import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
@@ -18,7 +19,16 @@ import { MoneyText } from "@/components/ui/MoneyText";
 import { Select } from "@/components/ui/Select";
 import { NoticeBanner } from "@/components/ui/Toast";
 import { useRequireAuth } from "@/lib/authContext";
+import { formatIndianMoney } from "@/lib/formatMoney";
 import { getErrorMessage } from "@/lib/moneyHelpers";
+
+function sanitizeMoneyInput(raw: string): string {
+  return raw.trim().replace(/[₹,\s]/g, "");
+}
+
+function isValidPositiveMoney(val: string): boolean {
+  return /^\d+(\.\d{1,4})?$/.test(val) && Number.parseFloat(val) > 0;
+}
 
 function riskTone(
   risk: BudgetOverrunItemResponse["risk_level"],
@@ -49,9 +59,18 @@ export default function BudgetsPage() {
   const [thresholdPct, setThresholdPct] = useState("80");
   const [categoryId, setCategoryId] = useState("");
 
+  // Edit dialog state
+  const [editingBudget, setEditingBudget] = useState<BudgetResponse | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editLimit, setEditLimit] = useState("");
+  const [editThreshold, setEditThreshold] = useState("80");
+  const [editCatId, setEditCatId] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -82,37 +101,97 @@ export default function BudgetsPage() {
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !limitAmount.trim()) return;
-    setSubmitting(true);
-    setErrorMsg(null);
+    setFormError(null);
     setStatusNotice(null);
+
+    const cleanName = name.trim();
+    const cleanLimit = sanitizeMoneyInput(limitAmount);
+    const parsedPct = Number.parseInt(thresholdPct.trim() || "80", 10);
+
+    if (!cleanName) {
+      setFormError("Budget name is required.");
+      return;
+    }
+    if (!isValidPositiveMoney(cleanLimit)) {
+      setFormError("Enter a valid positive limit amount (e.g. 8000 or 8000.00).");
+      return;
+    }
+    if (Number.isNaN(parsedPct) || parsedPct < 1 || parsedPct > 100) {
+      setFormError("Alert threshold must be a whole number between 1 and 100.");
+      return;
+    }
+
+    setSubmitting(true);
     try {
       await client.createBudget({
-        name: name.trim(),
-        limit_amount: limitAmount.trim(),
+        name: cleanName,
+        limit_amount: cleanLimit,
+        currency: "INR",
         period_type: periodType,
-        alert_threshold_pct: Number.parseInt(thresholdPct, 10) || 80,
+        alert_threshold_pct: parsedPct,
         category_ids: categoryId ? [categoryId] : [],
       });
       setName("");
       setLimitAmount("");
+      setThresholdPct("80");
       setCategoryId("");
       setShowForm(false);
-      setStatusNotice("Budget created and linked to live ledger spending.");
+      setStatusNotice(`Saved "${cleanName}" and synced active-cycle spending.`);
       await loadData();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err));
+      setFormError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleArchive = async (budgetId: string) => {
+  const openEdit = (b: BudgetResponse) => {
+    setEditingBudget(b);
+    setEditName(b.name);
+    setEditLimit(b.limit_amount);
+    setEditThreshold(String(b.alert_threshold_pct));
+    setEditCatId(b.category_ids[0] ?? "");
+    setFormError(null);
+  };
+
+  const handleSaveEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingBudget) return;
+    const cleanLimit = sanitizeMoneyInput(editLimit);
+    const parsedPct = Number.parseInt(editThreshold.trim(), 10);
+    if (!editName.trim() || !isValidPositiveMoney(cleanLimit)) {
+      setFormError("Enter a valid budget name and positive limit amount.");
+      return;
+    }
+    if (Number.isNaN(parsedPct) || parsedPct < 1 || parsedPct > 100) {
+      setFormError("Alert threshold must be between 1 and 100.");
+      return;
+    }
+    setSavingEdit(true);
+    setFormError(null);
+    try {
+      await client.updateBudget(editingBudget.id, {
+        name: editName.trim(),
+        limit_amount: cleanLimit,
+        alert_threshold_pct: parsedPct,
+        category_ids: editCatId ? [editCatId] : [],
+      });
+      setEditingBudget(null);
+      setStatusNotice("Budget updated.");
+      await loadData();
+    } catch (err) {
+      setFormError(getErrorMessage(err));
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleArchive = async (budgetId: string, budgetName: string) => {
     setErrorMsg(null);
     setStatusNotice(null);
     try {
       await client.archiveBudget(budgetId);
-      setStatusNotice("Budget archived without affecting verified ledger entries.");
+      setStatusNotice(`Archived "${budgetName}". Ledger history stays intact.`);
       await loadData();
     } catch (err) {
       setErrorMsg(getErrorMessage(err));
@@ -122,31 +201,34 @@ export default function BudgetsPage() {
   return (
     <AppShell
       pageTitle="Budgets"
-      pageSubtitle="Category spending caps, active-cycle Decimal tracking & ML overrun probability"
+      pageSubtitle="Active-cycle caps · Decimal spending vs ML overrun risk"
       headerActions={
         <Button variant="primary" size="sm" onClick={() => setShowForm((s) => !s)}>
           {showForm ? "Cancel" : "+ New budget"}
         </Button>
       }
     >
-      <div style={{ display: "grid", gap: 16 }}>
-        <NoticeBanner
-          tone="info"
-          title="Actual Ledger Spend vs ML Overrun Projection"
-          description="Spent and remaining totals are deterministic Decimal queries over verified expenses (excluding transfers and netting refunds). Projected end-of-cycle spend and overrun risk come from the ML Budget-Overrun engine."
-        />
-
+      <div style={{ display: "grid", gap: 18 }}>
         {errorMsg && <ErrorState message={errorMsg} onRetry={() => void loadData()} />}
         {statusNotice && <NoticeBanner tone="success" title={statusNotice} />}
 
         {showForm && (
           <DataCard
             title="Create Active-Cycle Budget"
-            subtitle="Track weekly or monthly limits across all expenses or a single expense category"
+            subtitle="Track weekly or monthly limits across all expenses or one category"
           >
+            {formError && (
+              <div style={{ marginBottom: 12 }}>
+                <NoticeBanner tone="error" title="Could not save budget" description={formError} />
+              </div>
+            )}
             <form
               onSubmit={(e) => void handleCreate(e)}
-              style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: 12,
+              }}
             >
               <Input
                 label="Budget Name"
@@ -159,7 +241,7 @@ export default function BudgetsPage() {
                 label="Limit Amount (INR)"
                 value={limitAmount}
                 onChange={(e) => setLimitAmount(e.target.value)}
-                placeholder="8000.00"
+                placeholder="8000"
                 required
               />
               <Select
@@ -201,8 +283,8 @@ export default function BudgetsPage() {
           <LoadingState rows={4} />
         ) : budgets.length === 0 ? (
           <EmptyState
-            title="No active budgets created yet"
-            description="Create a monthly or weekly budget above, or ask the Financial Copilot to draft a category budget for your confirmation."
+            title="No active budgets yet"
+            description="Create a monthly or weekly spending cap above to monitor utilization and overrun risk."
             action={
               <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
                 Create your first budget
@@ -220,30 +302,37 @@ export default function BudgetsPage() {
                   ? "warning"
                   : "success";
 
+              const catLabel =
+                b.category_ids.length > 0
+                  ? categories.find((c) => c.id === b.category_ids[0])?.name ?? "Category scoped"
+                  : "All expenses";
+
               return (
                 <div key={b.id} className="arthiq-col-6">
                   <DataCard
                     title={b.name}
-                    subtitle={`${b.period_type.toUpperCase()} · ${b.period_start} to ${b.period_end} · Alert at ${b.alert_threshold_pct}%`}
+                    subtitle={`${b.period_type.toUpperCase()} · ${catLabel} · ${b.period_start} to ${b.period_end}`}
                     action={
                       <Badge tone={statusTone}>
-                        {b.is_exceeded ? "Exceeded" : b.is_alert_triggered ? "Alert" : "On Track"}
+                        {b.is_exceeded
+                          ? "Exceeded"
+                          : b.is_alert_triggered
+                            ? `Alert ≥ ${b.alert_threshold_pct}%`
+                            : "On Track"}
                       </Badge>
                     }
                   >
-                    <div style={{ display: "grid", gap: 12 }}>
+                    <div style={{ display: "grid", gap: 14 }}>
                       <div
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "baseline",
-                          gap: 8,
+                          gap: 12,
                         }}
                       >
                         <div>
-                          <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-                            Actual Spent
-                          </div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Actual Spent</div>
                           <MoneyText
                             amount={b.spent_amount}
                             currency={b.currency}
@@ -252,9 +341,7 @@ export default function BudgetsPage() {
                           />
                         </div>
                         <div style={{ textAlign: "right" }}>
-                          <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-                            Budget Limit
-                          </div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Budget Cap</div>
                           <MoneyText
                             amount={b.limit_amount}
                             currency={b.currency}
@@ -268,7 +355,7 @@ export default function BudgetsPage() {
                         aria-label={`${b.name} utilization ${b.utilization_pct}%`}
                         style={{
                           width: "100%",
-                          height: 8,
+                          height: 9,
                           borderRadius: 999,
                           backgroundColor: "var(--bg-elevated)",
                           overflow: "hidden",
@@ -278,6 +365,8 @@ export default function BudgetsPage() {
                           style={{
                             width: `${pct}%`,
                             height: "100%",
+                            borderRadius: 999,
+                            transition: "width 360ms cubic-bezier(0.16, 1, 0.3, 1)",
                             backgroundColor: b.is_exceeded
                               ? "var(--status-error)"
                               : b.is_alert_triggered
@@ -288,26 +377,32 @@ export default function BudgetsPage() {
                       </div>
 
                       <div
+                        className="tnum"
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
-                          fontSize: 12.5,
+                          fontSize: 13,
                           color: "var(--text-secondary)",
                         }}
                       >
-                        <span>Utilization: {b.utilization_pct}%</span>
-                        <span>Remaining: ₹{b.remaining_amount}</span>
+                        <span>
+                          Used: <strong>{b.utilization_pct}%</strong>
+                        </span>
+                        <span>
+                          Remaining:{" "}
+                          <strong>{formatIndianMoney(b.remaining_amount, { showDecimals: false })}</strong>
+                        </span>
                       </div>
 
                       {overrun && (
                         <div
                           style={{
-                            padding: 10,
-                            borderRadius: 8,
+                            padding: 12,
+                            borderRadius: 10,
                             backgroundColor: "var(--bg-elevated)",
                             border: "1px solid var(--border-default)",
                             display: "grid",
-                            gap: 4,
+                            gap: 6,
                           }}
                         >
                           <div
@@ -315,28 +410,38 @@ export default function BudgetsPage() {
                               display: "flex",
                               justifyContent: "space-between",
                               alignItems: "center",
+                              gap: 8,
                             }}
                           >
-                            <span style={{ fontSize: 12, fontWeight: 600 }}>
-                              ML Cycle Projection: ₹{overrun.projected_total_spend}
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>
+                              Projected cycle end:{" "}
+                              {formatIndianMoney(overrun.projected_total_spend, {
+                                showDecimals: false,
+                              })}
                             </span>
                             <Badge tone={riskTone(overrun.risk_level)}>
-                              {overrun.risk_level} · {Math.round(overrun.overrun_probability * 100)}%
+                              {Math.round(overrun.overrun_probability * 100)}% risk
                             </Badge>
                           </div>
-                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                            {overrun.explanation}
-                          </div>
+                          <details style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+                            <summary style={{ cursor: "pointer", color: "var(--text-secondary)" }}>
+                              Forecast rationale &amp; breakdown
+                            </summary>
+                            <p style={{ margin: "6px 0 0" }}>{overrun.explanation}</p>
+                          </details>
                         </div>
                       )}
 
-                      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                        <Button variant="secondary" size="sm" onClick={() => openEdit(b)}>
+                          Edit
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => void handleArchive(b.id)}
+                          onClick={() => void handleArchive(b.id, b.name)}
                         >
-                          Archive
+                          Delete
                         </Button>
                       </div>
                     </div>
@@ -346,6 +451,51 @@ export default function BudgetsPage() {
             })}
           </div>
         )}
+
+        <Dialog
+          open={Boolean(editingBudget)}
+          onClose={() => setEditingBudget(null)}
+          title={editingBudget ? `Edit ${editingBudget.name}` : "Edit Budget"}
+        >
+          <form onSubmit={(e) => void handleSaveEdit(e)} style={{ display: "grid", gap: 12 }}>
+            {formError && <NoticeBanner tone="error" title="Invalid budget input" description={formError} />}
+            <Input
+              label="Budget Name"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              required
+            />
+            <Input
+              label="Limit Amount (INR)"
+              value={editLimit}
+              onChange={(e) => setEditLimit(e.target.value)}
+              required
+            />
+            <Input
+              label="Alert Threshold (%)"
+              value={editThreshold}
+              onChange={(e) => setEditThreshold(e.target.value)}
+              required
+            />
+            <Select
+              label="Expense Category (optional)"
+              value={editCatId}
+              onChange={(e) => setEditCatId(e.target.value)}
+              options={[
+                { value: "", label: "All expense categories" },
+                ...categories.map((cat) => ({ value: cat.id, label: cat.name })),
+              ]}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
+              <Button variant="secondary" size="sm" onClick={() => setEditingBudget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={savingEdit}>
+                Save changes
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       </div>
     </AppShell>
   );

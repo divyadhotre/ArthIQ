@@ -23,7 +23,7 @@ export function DataCard({
 }: DataCardProps) {
   return (
     <section
-      className={className}
+      className={className ? `arthiq-card-interactive arthiq-fade-in ${className}` : "arthiq-card-interactive arthiq-fade-in"}
       style={{
         backgroundColor: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
@@ -46,17 +46,17 @@ export function DataCard({
               <h3
                 style={{
                   margin: 0,
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: 600,
                   color: "var(--text-primary)",
-                  letterSpacing: "-0.01em",
+                  letterSpacing: "-0.015em",
                 }}
               >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
+              <p style={{ margin: "3px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
                 {subtitle}
               </p>
             )}

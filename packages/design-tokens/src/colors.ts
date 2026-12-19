@@ -1,5 +1,6 @@
 /**
- * ArthIQ Color Tokens — Precision Ledger (Light & Dark Themes)
+ * ArthIQ Color Tokens — Midnight Ledger (Light & Dark Themes)
+ * Teal-Blue / Electric Cyan primary identity on cool slate & midnight navy surfaces.
  * Every foreground/background contrast pair is verified >= 4.5:1 via scripts/verify_contrast.py.
  */
 
@@ -52,108 +53,108 @@ export interface ThemePalette {
 
 export const lightPalette: ThemePalette = {
   bg: {
-    canvas: "#F7F6F2",
+    canvas: "#F4F7FA",
     surface: "#FFFFFF",
-    elevated: "#EFECE6",
-    subtle: "#E6E2DA",
+    elevated: "#EAF0F6",
+    subtle: "#DCE5EE",
   },
   border: {
-    default: "#DDD8CE",
-    strong: "#8B938F",
-    focus: "#0E4D4A",
+    default: "#D1DCE7",
+    strong: "#6E7E91",
+    focus: "#0B6985",
   },
   text: {
-    primary: "#131A19",
-    secondary: "#475250",
-    muted: "#5F6B69",
+    primary: "#0F172A",
+    secondary: "#334155",
+    muted: "#526071",
     inverse: "#FFFFFF",
   },
   brand: {
-    primary: "#0E4D4A",
-    primaryHover: "#0A3B39",
+    primary: "#0B6985",
+    primaryHover: "#095268",
     primaryText: "#FFFFFF",
-    secondary: "#7A5C3E",
-    tint: "#E4EFEF",
+    secondary: "#0369A1",
+    tint: "#E0F2FE",
   },
   semantic: {
-    success: "#16653E",
-    successTint: "#E7F3EC",
-    warning: "#8A4F11",
-    warningTint: "#FBF2E6",
-    error: "#A63232",
-    errorTint: "#F9EBEB",
-    info: "#2B547E",
-    infoTint: "#E9F0F7",
+    success: "#047857",
+    successTint: "#E6F6F0",
+    warning: "#9A4506",
+    warningTint: "#FEF5E7",
+    error: "#BE123C",
+    errorTint: "#FDF2F4",
+    info: "#1D4ED8",
+    infoTint: "#EFF6FF",
   },
   financial: {
-    positive: "#16653E",
-    positiveTint: "#E7F3EC",
-    negative: "#A63232",
-    negativeTint: "#F9EBEB",
-    transfer: "#2B547E",
-    transferTint: "#E9F0F7",
-    forecastBand: "rgba(122, 92, 62, 0.14)",
+    positive: "#047857",
+    positiveTint: "#E6F6F0",
+    negative: "#BE123C",
+    negativeTint: "#FDF2F4",
+    transfer: "#1D4ED8",
+    transferTint: "#EFF6FF",
+    forecastBand: "rgba(11, 105, 133, 0.14)",
   },
   charts: [
-    "#0E4D4A", // Deep Verdigris
-    "#7A5C3E", // Burnished Bronze
-    "#2B547E", // Steel Blue
-    "#476A58", // Muted Sage
-    "#6B5B6E", // Mineral Plum
-    "#7A7467", // Warm Stone
+    "#0B6985", // Teal-Blue
+    "#2563EB", // Royal Blue
+    "#7C3AED", // Violet
+    "#B45309", // Amber
+    "#047857", // Emerald
+    "#0284C7", // Electric Cyan-Blue
   ],
 } as const;
 
 export const darkPalette: ThemePalette = {
   bg: {
-    canvas: "#0D1111",
-    surface: "#141A1A",
-    elevated: "#1B2323",
-    subtle: "#242E2E",
+    canvas: "#090E17",
+    surface: "#111927",
+    elevated: "#182334",
+    subtle: "#223047",
   },
   border: {
-    default: "#273232",
-    strong: "#3A4848",
-    focus: "#4EB3AC",
+    default: "#233146",
+    strong: "#3A4E6C",
+    focus: "#22B8CF",
   },
   text: {
-    primary: "#EDF1F0",
-    secondary: "#A6B3B0",
-    muted: "#83918E",
-    inverse: "#0B1414",
+    primary: "#F1F5F9",
+    secondary: "#B0BEC5",
+    muted: "#8294AC",
+    inverse: "#07131D",
   },
   brand: {
-    primary: "#4EB3AC",
-    primaryHover: "#64C5BE",
-    primaryText: "#0B1414",
-    secondary: "#C99F70",
-    tint: "#173231",
+    primary: "#22B8CF",
+    primaryHover: "#3BC9DB",
+    primaryText: "#07131D",
+    secondary: "#38BDF8",
+    tint: "#102A3A",
   },
   semantic: {
-    success: "#49C389",
-    successTint: "#132B20",
-    warning: "#E0A458",
-    warningTint: "#2D2212",
-    error: "#E87A7A",
-    errorTint: "#2E1718",
-    info: "#74ACE0",
-    infoTint: "#162636",
+    success: "#34D399",
+    successTint: "#0D2B22",
+    warning: "#FBBF24",
+    warningTint: "#2C200B",
+    error: "#FB7185",
+    errorTint: "#2E121B",
+    info: "#60A5FA",
+    infoTint: "#132542",
   },
   financial: {
-    positive: "#49C389",
-    positiveTint: "#132B20",
-    negative: "#E87A7A",
-    negativeTint: "#2E1718",
-    transfer: "#74ACE0",
-    transferTint: "#162636",
-    forecastBand: "rgba(201, 159, 112, 0.16)",
+    positive: "#34D399",
+    positiveTint: "#0D2B22",
+    negative: "#FB7185",
+    negativeTint: "#2E121B",
+    transfer: "#60A5FA",
+    transferTint: "#132542",
+    forecastBand: "rgba(34, 184, 207, 0.18)",
   },
   charts: [
-    "#4EB3AC",
-    "#C99F70",
-    "#74ACE0",
-    "#6FB892",
-    "#A695AA",
-    "#9E988C",
+    "#22B8CF", // Teal-Blue
+    "#60A5FA", // Cobalt Blue
+    "#A78BFA", // Soft Violet
+    "#FBBF24", // Warm Amber
+    "#34D399", // Emerald
+    "#38BDF8", // Electric Cyan
   ],
 } as const;

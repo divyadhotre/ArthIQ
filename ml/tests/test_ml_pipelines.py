@@ -8,11 +8,17 @@ from decimal import Decimal
 
 from ml.inference.engine import ArthIQMLInferenceEngine
 from ml.models.anomaly_detector import LedgerAnomalyInput, detect_spending_anomalies
-from ml.models.behaviour_insights import BehaviourTransactionInput, analyze_spending_behaviour
+from ml.models.behaviour_insights import (
+    BehaviourTransactionInput,
+    analyze_spending_behaviour,
+)
 from ml.models.budget_overrun import BudgetOverrunInput, predict_budget_overrun
 from ml.models.forecaster import forecast_expenses
 from ml.models.merchant_resolver import CandidateMerchant, resolve_merchant
-from ml.models.recurring_detector import RecurringCandidateRecord, detect_recurring_patterns
+from ml.models.recurring_detector import (
+    RecurringCandidateRecord,
+    detect_recurring_patterns,
+)
 from ml.preprocessing.text_normalizer import clean_narration
 
 

@@ -19,12 +19,12 @@ import { NoticeBanner } from "@/components/ui/Toast";
 import { useRequireAuth } from "@/lib/authContext";
 import { getErrorMessage } from "@/lib/moneyHelpers";
 
-const SUGGESTED_QUESTIONS = [
+const DEFAULT_SUGGESTED_QUESTIONS = [
   "Where did most of my money go this month?",
   "Am I likely to exceed my monthly budget?",
+  "How are my savings goals tracking?",
   "What recurring payments do I have?",
   "Explain my unusual transactions",
-  "How much can I reasonably save based on my spending?",
   "Propose a monthly Dining budget of ₹12,000",
 ];
 
@@ -51,6 +51,7 @@ export default function CopilotPage() {
   const [detail, setDetail] = useState<AIConversationDetailResponse | null>(null);
   const [promptInput, setPromptInput] = useState("");
   const [lastProviderLabel, setLastProviderLabel] = useState<string | null>(null);
+  const [dynamicQuestions, setDynamicQuestions] = useState<string[]>(DEFAULT_SUGGESTED_QUESTIONS);
 
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
@@ -71,8 +72,26 @@ export default function CopilotPage() {
       setLoadingList(true);
       setErrorMsg(null);
       try {
-        const list = await client.listAIConversations();
+        const [list, budRes, goalRes] = await Promise.all([
+          client.listAIConversations(),
+          client.listBudgets(false).catch(() => ({ items: [], total: 0 })),
+          client.listGoals(false).catch(() => ({ items: [], total: 0 })),
+        ]);
         setConversations(list.items);
+
+        // Tailor suggested prompts to user's actual workspace state
+        const tailored = ["Where did most of my money go this month?"];
+        if (budRes.items.length > 0) {
+          tailored.push(`Am I likely to exceed my ${budRes.items[0]!.name} budget?`);
+        } else {
+          tailored.push("Propose a monthly Dining budget of ₹8,000");
+        }
+        if (goalRes.items.length > 0) {
+          tailored.push(`How are my savings goals tracking?`);
+        }
+        tailored.push("What recurring payments do I have?", "Explain my unusual transactions");
+        setDynamicQuestions(tailored);
+
         const targetId =
           preferId && list.items.some((item) => item.id === preferId)
             ? preferId
@@ -184,7 +203,7 @@ export default function CopilotPage() {
           title: "Safety guardrail triggered",
           description:
             res.block_reason_code ??
-            "The request was blocked because it violated ArthIQ financial safety or tenant boundaries.",
+            "Blocked because the request violated ArthIQ financial safety or tenant rules.",
         });
       }
 
@@ -238,18 +257,19 @@ export default function CopilotPage() {
   return (
     <AppShell
       pageTitle="Financial Copilot"
-      pageSubtitle="Grounded in verified PostgreSQL ledger tools and scikit-learn intelligence · No autonomous writes"
+      pageSubtitle="Decision-first ledger Q&A · Confirmation-gated budget drafts"
+      headerActions={lastProviderLabel ? <Badge tone="neutral">{lastProviderLabel}</Badge> : undefined}
     >
       {copilotDisabled ? (
         <NoticeBanner
           tone="warning"
-          title="AI Copilot is disabled in your Privacy Preferences"
-          description="Enable AI Copilot consent in Settings to run grounded financial queries and draft proposals."
+          title="AI Copilot disabled in Privacy Settings"
+          description="Enable AI Copilot consent in Settings to run grounded queries."
           action={
             <Link
               href="/settings"
               style={{
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: 600,
                 color: "var(--brand-primary)",
                 textDecoration: "underline",
@@ -265,15 +285,6 @@ export default function CopilotPage() {
         <ErrorState message={errorMsg} onRetry={() => void loadConversations(selectedId)} />
       ) : (
         <div style={{ display: "grid", gap: 16 }}>
-          <NoticeBanner
-            tone="info"
-            title="Deterministic Calculation Guarantee"
-            description="All balances, cash-flow totals, forecasts, and overrun estimates come directly from verified backend services and ML endpoints. Proposed ledger changes always require your explicit confirmation."
-            action={
-              lastProviderLabel ? <Badge tone="neutral">{lastProviderLabel}</Badge> : undefined
-            }
-          />
-
           {errorMsg && <ErrorState message={errorMsg} />}
           {statusNotice && (
             <NoticeBanner
@@ -284,11 +295,10 @@ export default function CopilotPage() {
           )}
 
           <div className="arthiq-grid-12">
-            {/* Left rail: conversations & suggested prompts */}
             <div className="arthiq-col-4" style={{ display: "grid", gap: 16, alignContent: "start" }}>
               <DataCard
                 title="Conversations"
-                subtitle={`${conversations.length} saved thread(s)`}
+                subtitle={`${conversations.length} thread(s)`}
                 action={
                   <Button
                     size="sm"
@@ -300,8 +310,8 @@ export default function CopilotPage() {
                 }
               >
                 {conversations.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                    Ask a question or click &ldquo;+ New&rdquo; to start a grounded Copilot session.
+                  <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-muted)" }}>
+                    Click a suggested prompt to start a grounded analysis.
                   </p>
                 ) : (
                   <div style={{ display: "grid", gap: 8 }}>
@@ -315,8 +325,8 @@ export default function CopilotPage() {
                             alignItems: "center",
                             justifyContent: "space-between",
                             gap: 8,
-                            padding: "8px 10px",
-                            borderRadius: 8,
+                            padding: "9px 11px",
+                            borderRadius: 10,
                             backgroundColor: active ? "var(--brand-tint)" : "var(--bg-elevated)",
                             border: active
                               ? "1px solid var(--brand-primary)"
@@ -336,8 +346,8 @@ export default function CopilotPage() {
                               color: "var(--text-primary)",
                             }}
                           >
-                            <div style={{ fontSize: 13, fontWeight: 600 }}>{conv.title}</div>
-                            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{conv.title}</div>
+                            <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
                               {new Date(conv.updated_at).toLocaleString("en-IN")}
                             </div>
                           </button>
@@ -356,12 +366,9 @@ export default function CopilotPage() {
                 )}
               </DataCard>
 
-              <DataCard
-                title="Suggested Questions"
-                subtitle="Backed by authorised backend tools"
-              >
+              <DataCard title="Ask Based On Your Data" subtitle="Authorised backend & ML tools">
                 <div style={{ display: "grid", gap: 8 }}>
-                  {SUGGESTED_QUESTIONS.map((q) => (
+                  {dynamicQuestions.map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -369,12 +376,12 @@ export default function CopilotPage() {
                       onClick={() => void sendQuestion(q)}
                       style={{
                         textAlign: "left",
-                        padding: "9px 11px",
-                        borderRadius: 8,
+                        padding: "10px 12px",
+                        borderRadius: 10,
                         backgroundColor: "var(--bg-elevated)",
                         border: "1px solid var(--border-default)",
-                        color: "var(--text-secondary)",
-                        fontSize: 12.5,
+                        color: "var(--text-primary)",
+                        fontSize: 13,
                         cursor: sending ? "not-allowed" : "pointer",
                       }}
                     >
@@ -385,29 +392,29 @@ export default function CopilotPage() {
               </DataCard>
             </div>
 
-            {/* Right rail: conversation thread & confirmation cards */}
             <div className="arthiq-col-8" style={{ display: "grid", gap: 16, alignContent: "start" }}>
               <DataCard
                 title={detail?.conversation.title ?? "New Copilot Session"}
-                subtitle="Tool invocations, retrieved sources, and write proposals appear inline"
+                subtitle="Numbers come strictly from PostgreSQL & ML endpoints · Writes require confirmation"
               >
                 {loadingThread ? (
                   <LoadingState rows={4} />
                 ) : !detail || detail.messages.length === 0 ? (
                   <EmptyState
-                    title="Ask ArthIQ about your finances"
-                    description="Query your net cash flow, category spend, recurring commitments, anomaly alerts, expense forecast, or draft a budget proposal for review."
+                    title="Ready to analyze your finances"
+                    description="Ask where your money went this month, check budget overrun risk, review savings goals, or draft a budget for approval."
                   />
                 ) : (
-                  <div style={{ display: "grid", gap: 14, maxHeight: 520, overflowY: "auto", paddingRight: 4 }}>
+                  <div style={{ display: "grid", gap: 14, maxHeight: 540, overflowY: "auto", paddingRight: 4 }}>
                     {detail.messages.map((msg) => {
                       const isUser = msg.role === "user";
                       return (
                         <div
                           key={msg.id}
+                          className="arthiq-fade-in"
                           style={{
-                            padding: "12px 14px",
-                            borderRadius: 10,
+                            padding: "14px 16px",
+                            borderRadius: 12,
                             backgroundColor: isUser ? "var(--bg-elevated)" : "var(--bg-canvas)",
                             border: "1px solid var(--border-default)",
                           }}
@@ -417,13 +424,13 @@ export default function CopilotPage() {
                               display: "flex",
                               justifyContent: "space-between",
                               alignItems: "center",
-                              marginBottom: 6,
+                              marginBottom: 8,
                             }}
                           >
                             <Badge tone={isUser ? "neutral" : "brand"}>
                               {isUser ? "You" : "ArthIQ Copilot"}
                             </Badge>
-                            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                            <span style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
                               {new Date(msg.created_at).toLocaleTimeString("en-IN", {
                                 hour: "2-digit",
                                 minute: "2-digit",
@@ -433,8 +440,8 @@ export default function CopilotPage() {
 
                           <div
                             style={{
-                              fontSize: 13.5,
-                              lineHeight: 1.55,
+                              fontSize: 14.5,
+                              lineHeight: 1.6,
                               color: "var(--text-primary)",
                               whiteSpace: "pre-wrap",
                             }}
@@ -442,47 +449,63 @@ export default function CopilotPage() {
                             {msg.content}
                           </div>
 
-                          {msg.tool_activity.length > 0 && (
-                            <div
+                          {(msg.tool_activity.length > 0 || msg.evidence.length > 0) && (
+                            <details
                               style={{
-                                display: "flex",
-                                flexWrap: "wrap",
-                                gap: 6,
                                 marginTop: 10,
                                 paddingTop: 8,
                                 borderTop: "1px solid var(--border-default)",
+                                fontSize: 12,
+                                color: "var(--text-muted)",
                               }}
                             >
-                              {msg.tool_activity.map((t, idx) => (
-                                <Badge
-                                  key={`${msg.id}-tool-${idx}`}
-                                  tone={t.status === "ok" ? "info" : "warning"}
-                                >
-                                  {t.tool_name} ({t.duration_ms}ms)
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-
-                          {msg.evidence.length > 0 && (
-                            <div
-                              style={{
-                                display: "flex",
-                                flexWrap: "wrap",
-                                gap: 6,
-                                marginTop: 8,
-                              }}
-                            >
-                              {msg.evidence.map((ev, idx) => (
-                                <Badge key={`${msg.id}-ev-${idx}`} tone="neutral">
-                                  Source: {ev.label}
-                                </Badge>
-                              ))}
-                            </div>
+                              <summary style={{ cursor: "pointer", color: "var(--text-secondary)" }}>
+                                Verified sources ({msg.evidence.length}) &amp; tools (
+                                {msg.tool_activity.length})
+                              </summary>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                                {msg.tool_activity.map((t, idx) => (
+                                  <Badge
+                                    key={`${msg.id}-tool-${idx}`}
+                                    tone={t.status === "ok" ? "info" : "warning"}
+                                  >
+                                    {t.tool_name} ({t.duration_ms}ms)
+                                  </Badge>
+                                ))}
+                                {msg.evidence.map((ev, idx) => (
+                                  <Badge key={`${msg.id}-ev-${idx}`} tone="neutral">
+                                    {ev.label}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </details>
                           )}
                         </div>
                       );
                     })}
+
+                    {sending && (
+                      <div
+                        style={{
+                          padding: "12px 16px",
+                          borderRadius: 12,
+                          backgroundColor: "var(--bg-canvas)",
+                          border: "1px solid var(--border-default)",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          fontSize: 13.5,
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <div className="arthiq-typing-dots" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                        <span>Querying verified ledger tools…</span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -491,7 +514,7 @@ export default function CopilotPage() {
                     <h4
                       style={{
                         margin: 0,
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: 600,
                         color: "var(--text-primary)",
                       }}
@@ -523,7 +546,7 @@ export default function CopilotPage() {
                           >
                             <span
                               style={{
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: 600,
                                 color: "var(--text-primary)",
                               }}
@@ -533,7 +556,7 @@ export default function CopilotPage() {
                             <Badge tone={proposalStatusTone(prop.status)}>{prop.status}</Badge>
                           </div>
 
-                          <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-secondary)" }}>
+                          <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
                             {prop.rationale}
                           </p>
 
@@ -544,7 +567,7 @@ export default function CopilotPage() {
                               borderRadius: 8,
                               backgroundColor: "var(--bg-surface)",
                               border: "1px solid var(--border-default)",
-                              fontSize: 12,
+                              fontSize: 12.5,
                               color: "var(--text-primary)",
                               overflowX: "auto",
                             }}
@@ -561,7 +584,7 @@ export default function CopilotPage() {
                                 disabled={busy}
                                 onClick={() => void handleProposalDecision(prop.id, "approve")}
                               >
-                                Approve & Execute
+                                Approve &amp; Execute
                               </Button>
                               <Button
                                 size="sm"
@@ -593,19 +616,19 @@ export default function CopilotPage() {
                     type="text"
                     value={promptInput}
                     onChange={(e) => setPromptInput(e.target.value)}
-                    placeholder="Ask about spending, budgets, forecasts, anomalies, or propose a budget…"
+                    placeholder="Ask about spending, budgets, goals, forecasts, or draft a budget…"
                     maxLength={2000}
                     aria-label="Ask ArthIQ Copilot"
                     disabled={sending}
                     style={{
                       flex: 1,
-                      height: 40,
-                      padding: "0 12px",
+                      height: 42,
+                      padding: "0 14px",
                       borderRadius: 8,
                       border: "1px solid var(--border-default)",
                       backgroundColor: "var(--bg-canvas)",
                       color: "var(--text-primary)",
-                      fontSize: 13.5,
+                      fontSize: 14,
                     }}
                   />
                   <Button type="submit" variant="primary" loading={sending} disabled={!promptInput.trim()}>

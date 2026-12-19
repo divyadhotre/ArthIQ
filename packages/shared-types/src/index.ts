@@ -671,3 +671,69 @@ export interface AIProposalListResponse {
   items: AIProposalResponse[];
   total: number;
 }
+
+// --- Savings Goals ---
+
+export type GoalStatus = "active" | "completed" | "archived";
+export type GoalContributionDirection = "contribution" | "withdrawal";
+
+export interface GoalContributionResponse {
+  id: string;
+  goal_id: string;
+  transaction_id: string | null;
+  amount: DecimalMoneyString;
+  currency: CurrencyCode;
+  contributed_at: string;
+}
+
+export interface GoalResponse {
+  id: string;
+  name: string;
+  linked_account_id: string | null;
+  target_amount: DecimalMoneyString;
+  contributed_amount: DecimalMoneyString;
+  remaining_amount: DecimalMoneyString;
+  progress_pct: DecimalMoneyString;
+  required_monthly_saving: DecimalMoneyString;
+  days_remaining: number;
+  currency: CurrencyCode;
+  target_date: string;
+  planned_monthly_contribution: DecimalMoneyString | null;
+  status: GoalStatus | string;
+  contributions_count: number;
+  recent_contributions: GoalContributionResponse[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoalListResponse {
+  items: GoalResponse[];
+  total: number;
+  total_target_amount: DecimalMoneyString;
+  total_contributed_amount: DecimalMoneyString;
+}
+
+export interface GoalCreateRequest {
+  name: string;
+  target_amount: DecimalMoneyString;
+  currency?: CurrencyCode;
+  target_date: string;
+  planned_monthly_contribution?: DecimalMoneyString | null;
+  linked_account_id?: string | null;
+}
+
+export interface GoalUpdateRequest {
+  name?: string | null;
+  target_amount?: DecimalMoneyString | null;
+  target_date?: string | null;
+  planned_monthly_contribution?: DecimalMoneyString | null;
+  linked_account_id?: string | null;
+  status?: GoalStatus | null;
+}
+
+export interface GoalContributionCreateRequest {
+  amount: DecimalMoneyString;
+  direction?: GoalContributionDirection;
+  transaction_id?: string | null;
+  contributed_at?: string | null;
+}

@@ -22,7 +22,13 @@ def parse_exact_decimal(value: Any) -> Decimal:
     if isinstance(value, float):
         raise ValueError("Binary float is prohibited for monetary amounts; pass string or Decimal")
     try:
-        parsed = value if isinstance(value, Decimal) else Decimal(str(value).strip())
+        if isinstance(value, Decimal):
+            parsed = value
+        else:
+            raw_str = str(value).strip().replace(",", "")
+            if raw_str.startswith("₹"):
+                raw_str = raw_str[1:].strip()
+            parsed = Decimal(raw_str)
     except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"Invalid decimal monetary amount: {value!r}") from exc
 

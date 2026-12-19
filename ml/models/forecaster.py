@@ -108,7 +108,13 @@ def forecast_expenses(
 
     # Upcoming known recurring obligations indexed by due date inside horizon
     recurring_due: dict[date, Decimal] = {}
-    cadence_step = {"weekly": 7, "biweekly": 14, "monthly": 30, "quarterly": 91, "annual": 365}
+    cadence_step = {
+        "weekly": 7,
+        "biweekly": 14,
+        "monthly": 30,
+        "quarterly": 91,
+        "annual": 365,
+    }
     end_horizon = anchor + timedelta(days=horizon_days)
     for pat in recurring:
         if pat.currency != currency or pat.expected_amount <= Decimal("0"):
@@ -187,7 +193,8 @@ def forecast_expenses(
         }
         overall_mean = float(np.mean(vals))
         future_disc = np.asarray(
-            [weekday_means.get(d.weekday(), overall_mean) for d in future_dates], dtype=float
+            [weekday_means.get(d.weekday(), overall_mean) for d in future_dates],
+            dtype=float,
         )
         residuals = vals - overall_mean
         q10_res = float(np.quantile(residuals, 0.20))

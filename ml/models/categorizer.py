@@ -23,11 +23,23 @@ COLD_START_KEYWORD_RULES: tuple[tuple[str, str, float], ...] = (
     (r"\b(ALLOWANCE|POCKET\s*MONEY|PARENTS)\b", "allowance-family", 0.86),
     (r"\b(FREELANCE|CONSULTING|RAZORPAYX)\b", "freelance-other-income", 0.82),
     (r"\b(RENT|HOSTEL|BESCOM|AIRTEL|JIO|BROADBAND|MSEDCL)\b", "rent-utilities", 0.85),
-    (r"\b(BLINKIT|ZEPTO|BIGBASKET|DMART|INSTAMART|KIRANA|MESS)\b", "groceries-mess", 0.86),
-    (r"\b(SWIGGY|ZOMATO|CAFE|CANTEEN|STARBUCKS|HALDIRAM|CHAI)\b", "dining-delivery", 0.86),
+    (
+        r"\b(BLINKIT|ZEPTO|BIGBASKET|DMART|INSTAMART|KIRANA|MESS)\b",
+        "groceries-mess",
+        0.86,
+    ),
+    (
+        r"\b(SWIGGY|ZOMATO|CAFE|CANTEEN|STARBUCKS|HALDIRAM|CHAI)\b",
+        "dining-delivery",
+        0.86,
+    ),
     (r"\b(UBER|OLA|METRO|DMRC|BMRCL|IRCTC|PETROL|FASTAG|HPCL)\b", "transit-fuel", 0.87),
     (r"\b(TUITION|SEMESTER|COURSERA|UDEMY|EXAM|LOAN\s*EMI)\b", "education-fees", 0.84),
-    (r"\b(APOLLO|PHARMEASY|1MG|MEDPLUS|HOSPITAL|MEDICAL)\b", "healthcare-medical", 0.87),
+    (
+        r"\b(APOLLO|PHARMEASY|1MG|MEDPLUS|HOSPITAL|MEDICAL)\b",
+        "healthcare-medical",
+        0.87,
+    ),
     (
         r"\b(NETFLIX|SPOTIFY|ICLOUD|GOOGLE\s*ONE|YOUTUBE\s*PREMIUM|PRIME)\b",
         "subscriptions-digital",
