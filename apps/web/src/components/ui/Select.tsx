@@ -22,7 +22,7 @@ export function Select({ label, options, error, id, style, ...rest }: SelectProp
       {label && (
         <label
           htmlFor={selectId}
-          style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}
+          style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}
         >
           {label}
         </label>
@@ -31,13 +31,13 @@ export function Select({ label, options, error, id, style, ...rest }: SelectProp
         id={selectId}
         aria-invalid={Boolean(error)}
         style={{
-          height: 38,
-          padding: "0 10px",
-          borderRadius: 6,
+          height: 40,
+          padding: "0 12px",
+          borderRadius: 8,
           border: `1px solid ${error ? "var(--status-error)" : "var(--border-strong)"}`,
           backgroundColor: "var(--bg-surface)",
           color: "var(--text-primary)",
-          fontSize: 14,
+          fontSize: 14.5,
           ...style,
         }}
         {...rest}
@@ -49,7 +49,7 @@ export function Select({ label, options, error, id, style, ...rest }: SelectProp
         ))}
       </select>
       {error && (
-        <span role="alert" style={{ fontSize: 12, color: "var(--status-error)" }}>
+        <span role="alert" style={{ fontSize: 12.5, color: "var(--status-error)" }}>
           {error}
         </span>
       )}

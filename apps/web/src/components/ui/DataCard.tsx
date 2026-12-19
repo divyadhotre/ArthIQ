@@ -11,7 +11,7 @@ export interface DataCardProps {
   className?: string | undefined;
 }
 
-const padMap = { sm: 14, md: 20, lg: 24 };
+const padMap = { sm: 16, md: 22, lg: 26 };
 
 export function DataCard({
   title,
@@ -23,12 +23,17 @@ export function DataCard({
 }: DataCardProps) {
   return (
     <section
-      className={className ? `arthiq-card-interactive arthiq-fade-in ${className}` : "arthiq-card-interactive arthiq-fade-in"}
+      className={
+        className
+          ? `arthiq-card-interactive arthiq-fade-in ${className}`
+          : "arthiq-card-interactive arthiq-fade-in"
+      }
       style={{
         backgroundColor: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
-        borderRadius: 12,
+        borderRadius: 14,
         padding: padMap[padding],
+        minWidth: 0,
       }}
     >
       {(title || action) && (
@@ -37,26 +42,36 @@ export function DataCard({
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
+            flexWrap: "wrap",
             gap: 12,
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         >
-          <div>
+          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
             {title && (
               <h3
+                className="font-display"
                 style={{
                   margin: 0,
-                  fontSize: 16,
-                  fontWeight: 600,
+                  fontSize: 17.5,
+                  fontWeight: 700,
                   color: "var(--text-primary)",
-                  letterSpacing: "-0.015em",
+                  letterSpacing: "-0.02em",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p style={{ margin: "3px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+              <p
+                style={{
+                  margin: "3px 0 0",
+                  fontSize: 13.5,
+                  color: "var(--text-muted)",
+                  overflowWrap: "anywhere",
+                }}
+              >
                 {subtitle}
               </p>
             )}

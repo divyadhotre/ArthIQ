@@ -287,7 +287,7 @@ export default function ImportsPage() {
           )}
         </div>
 
-        <div className="arthiq-col-4">
+        <div className="arthiq-col-4" style={{ minWidth: 0 }}>
           <DataCard
             title="Upload Statement or Receipt"
             subtitle="Stored privately; nothing enters ledger until confirmed"
@@ -400,6 +400,7 @@ export default function ImportsPage() {
                   <input
                     id="import-file-input"
                     type="file"
+                    style={{ width: "100%", maxWidth: "100%" }}
                     accept={
                       uploadKind === "csv"
                         ? ".csv,.txt"
@@ -417,60 +418,91 @@ export default function ImportsPage() {
             )}
           </DataCard>
 
-          <div style={{ marginTop: 20 }}>
+          <div style={{ marginTop: 20, minWidth: 0 }}>
             <DataCard title="Import History" subtitle="Click a batch to review or inspect">
               {history.length === 0 ? (
                 <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
                   No imports uploaded yet.
                 </p>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {history.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => void openBatch(item.id)}
-                      style={{
-                        textAlign: "left",
-                        padding: 10,
-                        borderRadius: 8,
-                        border: `1px solid ${activeBatch?.import_job.id === item.id ? "var(--brand-primary)" : "var(--border-default)"}`,
-                        backgroundColor: "var(--bg-canvas)",
-                        cursor: "pointer",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
-                          {String(item.metadata_json?.filename ?? item.source_format.toUpperCase())}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-                          {item.total_rows} rows · {item.committed_rows} committed
-                        </div>
-                      </div>
-                      <Badge
-                        tone={
-                          item.status === "committed"
-                            ? "success"
-                            : item.status === "cancelled"
-                              ? "error"
-                              : "warning"
-                        }
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                  {history.map((item) => {
+                    const filename = String(
+                      item.metadata_json?.filename ?? item.source_format.toUpperCase(),
+                    );
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void openBatch(item.id)}
+                        style={{
+                          width: "100%",
+                          minWidth: 0,
+                          boxSizing: "border-box",
+                          overflow: "hidden",
+                          textAlign: "left",
+                          padding: "10px 12px",
+                          borderRadius: 8,
+                          border: `1px solid ${activeBatch?.import_job.id === item.id ? "var(--brand-primary)" : "var(--border-default)"}`,
+                          backgroundColor: "var(--bg-canvas)",
+                          cursor: "pointer",
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
                       >
-                        {item.status}
-                      </Badge>
-                    </button>
-                  ))}
+                        <div style={{ flex: "1 1 120px", minWidth: 0 }}>
+                          <div
+                            title={filename}
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: "var(--text-primary)",
+                              lineHeight: 1.35,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {filename}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: "var(--text-muted)",
+                              marginTop: 2,
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            {item.total_rows} rows · {item.committed_rows} committed
+                          </div>
+                        </div>
+                        <div style={{ flexShrink: 0, maxWidth: "100%" }}>
+                          <Badge
+                            compact
+                            tone={
+                              item.status === "committed"
+                                ? "success"
+                                : item.status === "cancelled"
+                                  ? "error"
+                                  : "warning"
+                            }
+                          >
+                            {item.status}
+                          </Badge>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </DataCard>
           </div>
         </div>
 
-        <div className="arthiq-col-8">
+        <div className="arthiq-col-8" style={{ minWidth: 0 }}>
           {!activeBatch ? (
             <EmptyState
               title="Select or upload a document to review"

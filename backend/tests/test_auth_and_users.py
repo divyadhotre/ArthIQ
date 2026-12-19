@@ -214,3 +214,41 @@ def test_email_verification_token_created_and_verified(
     bad = api_client.post("/api/v1/auth/verify-email", json={"token": "invalid_token_value_123456"})
     assert bad.status_code == 422
     assert reg["user"]["email_verified_at"] is None
+
+
+def test_email_normalization_and_malformed_hash_safety(
+    api_client: TestClient, db_session_factory: sessionmaker[Session]
+) -> None:
+    reg = _register_user(
+        api_client,
+        email="  New.User@Example.IN  ",
+        password="ArthIQStrongPass#2026",
+    )
+    assert reg["user"]["email"] == "new.user@example.in"
+
+    login_ok = api_client.post(
+        "/api/v1/auth/login",
+        json={"email": "new.user@example.in", "password": "ArthIQStrongPass#2026"},
+    )
+    assert login_ok.status_code == 200
+    assert login_ok.json()["user"]["email"] == "new.user@example.in"
+
+    dup = api_client.post(
+        "/api/v1/auth/register",
+        json={"email": "NEW.USER@EXAMPLE.IN", "password": "ArthIQStrongPass#2026"},
+    )
+    assert dup.status_code == 409
+    assert dup.json()["error"]["code"] == "EMAIL_EXISTS"
+
+    # Malformed hash must reject cleanly with 401 rather than unhandled 500
+    with db_session_factory() as db:
+        u = db.scalar(select(User).where(User.email == "new.user@example.in"))
+        assert u is not None
+        u.password_hash = "corrupted-hash-format"
+        db.commit()
+
+    bad_hash_login = api_client.post(
+        "/api/v1/auth/login",
+        json={"email": "new.user@example.in", "password": "ArthIQStrongPass#2026"},
+    )
+    assert bad_hash_login.status_code == 401

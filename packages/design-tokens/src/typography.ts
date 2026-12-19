@@ -3,8 +3,8 @@
  */
 
 export const fontFamilies = {
-  display: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
-  sans: "'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+  display: "'Sora', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+  sans: "'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const;
 
@@ -16,12 +16,12 @@ export const fontWeights = {
 } as const;
 
 export const typeScale = {
-  display: { size: 32, lineHeight: 1.15, weight: "600", letterSpacing: "-0.025em" },
-  h1: { size: 24, lineHeight: 1.25, weight: "600", letterSpacing: "-0.02em" },
-  h2: { size: 18, lineHeight: 1.35, weight: "600", letterSpacing: "-0.015em" },
-  h3: { size: 15, lineHeight: 1.4, weight: "600", letterSpacing: "-0.01em" },
-  body: { size: 14, lineHeight: 1.55, weight: "400", letterSpacing: "0em" },
-  label: { size: 13, lineHeight: 1.35, weight: "500", letterSpacing: "0.005em" },
-  caption: { size: 12, lineHeight: 1.4, weight: "400", letterSpacing: "0.01em" },
-  overline: { size: 11, lineHeight: 1.25, weight: "600", letterSpacing: "0.06em" },
+  display: { size: 36, lineHeight: 1.14, weight: "700", letterSpacing: "-0.03em" },
+  h1: { size: 27, lineHeight: 1.2, weight: "700", letterSpacing: "-0.025em" },
+  h2: { size: 20, lineHeight: 1.3, weight: "600", letterSpacing: "-0.02em" },
+  h3: { size: 17, lineHeight: 1.35, weight: "600", letterSpacing: "-0.015em" },
+  body: { size: 15, lineHeight: 1.6, weight: "400", letterSpacing: "0em" },
+  label: { size: 13.5, lineHeight: 1.4, weight: "600", letterSpacing: "0.005em" },
+  caption: { size: 12.5, lineHeight: 1.45, weight: "500", letterSpacing: "0.01em" },
+  overline: { size: 11.5, lineHeight: 1.25, weight: "700", letterSpacing: "0.07em" },
 } as const;

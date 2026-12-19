@@ -11,11 +11,25 @@ function getBackendBaseUrl(): string {
 }
 
 function isSecureCookieRequest(req: NextRequest): boolean {
+  if (process.env.AUTH_COOKIE_SECURE === "true") {
+    return true;
+  }
   const forwardedProto = req.headers.get("x-forwarded-proto");
   if (forwardedProto) {
     return forwardedProto.split(",")[0]?.trim() === "https";
   }
-  return req.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production";
+  return req.nextUrl.protocol === "https:";
+}
+
+async function parseUpstreamJson(upstream: Response): Promise<Record<string, unknown> | null> {
+  const raw = await upstream.text();
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 function setNoStore(response: NextResponse): NextResponse {
@@ -48,7 +62,7 @@ function clearRefreshCookie(req: NextRequest, response: NextResponse): void {
  * an HttpOnly SameSite=Lax cookie (never exposed to browser JS or localStorage).
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const body = (await req.json()) as {
+  let body: {
     action?: "login" | "register" | "refresh";
     email?: string;
     password?: string;
@@ -57,6 +71,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     timezone?: string;
     device_label?: string;
   };
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    return setNoStore(
+      NextResponse.json(
+        { error: { code: "INVALID_REQUEST", message: "Invalid JSON request body." } },
+        { status: 400 },
+      ),
+    );
+  }
 
   const backendBase = getBackendBaseUrl();
   const action = body.action ?? "refresh";
@@ -72,18 +96,51 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         }),
       );
     }
-    const upstream = await fetch(`${backendBase}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ refresh_token: cookieToken }),
-    });
-    const data = await upstream.json().catch(() => ({
-      error: { code: "UPSTREAM_INVALID_RESPONSE", message: "Authentication upstream error." },
-    }));
+    let upstream: Response;
+    try {
+      upstream = await fetch(`${backendBase}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ refresh_token: cookieToken }),
+      });
+    } catch {
+      return setNoStore(
+        NextResponse.json(
+          {
+            error: {
+              code: "BACKEND_UNAVAILABLE",
+              message: "Authentication service is temporarily unreachable.",
+            },
+          },
+          { status: 503 },
+        ),
+      );
+    }
+
+    const data =
+      (await parseUpstreamJson(upstream)) ?? {
+        error: { code: "UPSTREAM_INVALID_RESPONSE", message: "Authentication upstream error." },
+      };
     if (!upstream.ok) {
       const res = NextResponse.json(data, { status: upstream.status });
-      clearRefreshCookie(req, res);
+      if (upstream.status === 401 || upstream.status === 403) {
+        clearRefreshCookie(req, res);
+      }
       return setNoStore(res);
+    }
+    const refreshToken = typeof data.refresh_token === "string" ? data.refresh_token : null;
+    if (typeof data.access_token !== "string" || !refreshToken) {
+      return setNoStore(
+        NextResponse.json(
+          {
+            error: {
+              code: "UPSTREAM_INVALID_RESPONSE",
+              message: "Authentication service returned an incomplete session.",
+            },
+          },
+          { status: 502 },
+        ),
+      );
     }
     const res = NextResponse.json({
       authenticated: true,
@@ -91,7 +148,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       expires_in: data.expires_in,
       user: data.user,
     });
-    setRefreshCookie(req, res, data.refresh_token);
+    setRefreshCookie(req, res, refreshToken);
     return setNoStore(res);
   }
 
@@ -111,16 +168,50 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           device_label: body.device_label ?? "Web Browser",
         };
 
-  const upstream = await fetch(`${backendBase}${endpoint}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(upstreamPayload),
-  });
-  const data = await upstream.json().catch(() => ({
-    error: { code: "UPSTREAM_INVALID_RESPONSE", message: "Authentication upstream error." },
-  }));
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${backendBase}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(upstreamPayload),
+    });
+  } catch {
+    return setNoStore(
+      NextResponse.json(
+        {
+          error: {
+            code: "BACKEND_UNAVAILABLE",
+            message:
+              "Unable to reach the ArthIQ backend server. Please verify the API service is running.",
+          },
+        },
+        { status: 503 },
+      ),
+    );
+  }
+
+  const data =
+    (await parseUpstreamJson(upstream)) ?? {
+      error: {
+        code: "UPSTREAM_INVALID_RESPONSE",
+        message: "Authentication service returned an unexpected response.",
+      },
+    };
   if (!upstream.ok) {
     return setNoStore(NextResponse.json(data, { status: upstream.status }));
+  }
+  if (typeof data.access_token !== "string" || typeof data.refresh_token !== "string") {
+    return setNoStore(
+      NextResponse.json(
+        {
+          error: {
+            code: "UPSTREAM_INVALID_RESPONSE",
+            message: "Authentication service returned an incomplete session.",
+          },
+        },
+        { status: 502 },
+      ),
+    );
   }
 
   const res = NextResponse.json(

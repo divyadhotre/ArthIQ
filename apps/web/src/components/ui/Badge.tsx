@@ -13,7 +13,15 @@ const toneMap: Record<BadgeTone, { bg: string; fg: string }> = {
   info: { bg: "var(--status-info-tint)", fg: "var(--status-info)" },
 };
 
-export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  compact = false,
+  children,
+}: {
+  tone?: BadgeTone;
+  compact?: boolean;
+  children: ReactNode;
+}) {
   const palette = toneMap[tone];
   return (
     <span
@@ -21,13 +29,16 @@ export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; childr
         display: "inline-flex",
         alignItems: "center",
         gap: 5,
-        padding: "2px 8px",
+        padding: compact ? "2px 8px" : "3px 10px",
         borderRadius: 9999,
-        fontSize: 12,
-        fontWeight: 500,
+        fontSize: compact ? 11.5 : 12.5,
+        lineHeight: 1.35,
+        fontWeight: 600,
         backgroundColor: palette.bg,
         color: palette.fg,
         whiteSpace: "nowrap",
+        maxWidth: "100%",
+        flexShrink: 0,
       }}
     >
       {children}

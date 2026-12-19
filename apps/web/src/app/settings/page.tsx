@@ -142,8 +142,8 @@ export default function SettingsPage() {
                   value={themeMode}
                   onChange={(e) => setThemeMode(e.target.value as "light" | "dark")}
                   options={[
-                    { value: "light", label: "Mineral Light" },
-                    { value: "dark", label: "Obsidian Dark" },
+                    { value: "light", label: "Warm Ivory (Light)" },
+                    { value: "dark", label: "Botanical Charcoal (Dark)" },
                   ]}
                 />
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
                     checked={aiEnabled}
                     onChange={(e) => setAiEnabled(e.target.checked)}
                   />
-                  Enable Financial Copilot access (when AI phase is activated)
+                  Enable AI Financial Copilot access
                 </label>
                 <div>
                   <Button type="submit" variant="primary" loading={saving}>

@@ -33,10 +33,11 @@ class UserRepository:
         return self._db.scalar(stmt)
 
     def get_by_email(self, normalized_email: str) -> User | None:
+        canonical_email = normalized_email.strip().lower()
         stmt = (
             select(User)
             .options(selectinload(User.profile), selectinload(User.preferences))
-            .where(User.email == normalized_email)
+            .where(User.email == canonical_email)
         )
         return self._db.scalar(stmt)
 
@@ -50,7 +51,8 @@ class UserRepository:
         timezone: str,
         persona_type: str = "individual",
     ) -> User:
-        user = User(email=email, password_hash=password_hash, is_active=True)
+        canonical_email = email.strip().lower()
+        user = User(email=canonical_email, password_hash=password_hash, is_active=True)
         self._db.add(user)
         self._db.flush()
 

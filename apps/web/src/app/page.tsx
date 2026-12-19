@@ -364,6 +364,7 @@ export default function OverviewDashboardPage() {
         <ErrorState message={errorMsg} onRetry={() => void loadData()} />
       ) : accounts.length === 0 ? (
         <EmptyState
+          emblemState="happy"
           title="Welcome to ArthIQ — Add your first account"
           description="Create a savings, bank, cash wallet, or credit card account and import a CSV/PDF statement or receipt to unlock financial intelligence."
           action={
@@ -431,7 +432,7 @@ export default function OverviewDashboardPage() {
           </div>
 
           {/* 2. Income vs Expenses Monthly Trend + 3. Category Donut */}
-          <div className="arthiq-col-7" style={{ gridColumn: "span 7" }}>
+          <div className="arthiq-col-7">
             <ChartContainer
               questionTitle="Income vs Expenses (Monthly)"
               unitAndRange={`INR (₹) · ${summary?.transaction_count ?? 0} verified entries in window`}
@@ -452,7 +453,7 @@ export default function OverviewDashboardPage() {
             </ChartContainer>
           </div>
 
-          <div className="arthiq-col-5" style={{ gridColumn: "span 5" }}>
+          <div className="arthiq-col-5">
             <ChartContainer
               questionTitle="Expense Category Breakdown"
               unitAndRange="INR (₹) · Refund-netted expense share"

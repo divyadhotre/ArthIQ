@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -95,14 +96,20 @@ class AuthService:
             )
 
         seed_system_reference_data(self._db)
-        user = self._users.create_user_bundle(
-            email=payload.email,
-            password_hash=hash_password(payload.password),
-            full_name=payload.full_name.strip(),
-            default_currency=self._settings.default_currency,
-            timezone=payload.timezone.strip() or self._settings.default_timezone,
-            persona_type=payload.persona_type.strip() or "individual",
-        )
+        try:
+            user = self._users.create_user_bundle(
+                email=payload.email,
+                password_hash=hash_password(payload.password),
+                full_name=payload.full_name.strip(),
+                default_currency=self._settings.default_currency,
+                timezone=payload.timezone.strip() or self._settings.default_timezone,
+                persona_type=payload.persona_type.strip() or "individual",
+            )
+        except IntegrityError as exc:
+            self._db.rollback()
+            raise ConflictError(
+                "An account with this email already exists.", error_code="EMAIL_EXISTS"
+            ) from exc
 
         raw_verify = generate_opaque_token()
         self._users.create_email_verification_token(

@@ -42,6 +42,57 @@ export function getPublicApiBaseUrl(): string {
   );
 }
 
+function extractAuthErrorDetails(
+  data: Record<string, unknown> | null,
+  fallbackMessage: string,
+): { code: string; message: string; requestId: string | null } {
+  const errObj =
+    data?.error && typeof data.error === "object" ? (data.error as Record<string, unknown>) : null;
+  const code = typeof errObj?.code === "string" ? errObj.code : "AUTH_FAILED";
+  const requestId = typeof errObj?.request_id === "string" ? errObj.request_id : null;
+  const details = Array.isArray(errObj?.details) ? errObj.details : null;
+
+  if (details && details.length > 0 && details[0] && typeof details[0] === "object") {
+    const firstMsg = (details[0] as Record<string, unknown>).msg;
+    if (typeof firstMsg === "string" && firstMsg.trim()) {
+      const cleaned = firstMsg.replace(/^Value error,\s*/i, "").trim();
+      return { code, message: cleaned, requestId };
+    }
+  }
+
+  const msg =
+    typeof errObj?.message === "string" && errObj.message.trim()
+      ? errObj.message
+      : fallbackMessage;
+  return { code, message: msg, requestId };
+}
+
+async function parseSessionResponse(
+  res: Response,
+  fallbackCode: string,
+  fallbackMessage: string,
+): Promise<Record<string, unknown>> {
+  const raw = await res.text();
+  if (!raw) {
+    throw new ArthIQApiError(res.status || 502, fallbackCode, fallbackMessage, null);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new ArthIQApiError(
+      res.status || 502,
+      "SESSION_INVALID_RESPONSE",
+      "Authentication server returned a non-JSON response. Please confirm the backend server is running.",
+      null,
+    );
+  }
+  if (!parsed || typeof parsed !== "object") {
+    throw new ArthIQApiError(res.status || 502, fallbackCode, fallbackMessage, null);
+  }
+  return parsed as Record<string, unknown>;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserSummary | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -71,15 +122,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!res.ok) {
           updateToken(null);
           setUser(null);
-          setSessionExpired(true);
+          if (res.status === 401 || res.status === 403) {
+            setSessionExpired(true);
+          }
           return null;
         }
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => null)) as {
           authenticated?: boolean;
           access_token: string | null;
           user: UserSummary | null;
-        };
-        if (!data.access_token || !data.user) {
+        } | null;
+        if (!data || !data.access_token || !data.user) {
           updateToken(null);
           setUser(null);
           return null;
@@ -113,7 +166,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
           const me = await meClient.getMe();
           if (active && (me.theme_mode === "light" || me.theme_mode === "dark")) {
-            setTheme(me.theme_mode);
+            let localChoice: string | null = null;
+            try {
+              localChoice = window.localStorage.getItem("arthiq-theme");
+            } catch {
+              localChoice = null;
+            }
+            if (localChoice !== "light" && localChoice !== "dark") {
+              setTheme(me.theme_mode, { syncRemote: false });
+            } else if (localChoice !== me.theme_mode) {
+              // Respect explicit local choice and synchronize backend profile quietly
+              void meClient.updateMe({ theme_mode: localChoice }).catch(() => {});
+            }
           }
         } catch {
           // Non-fatal preference sync failure
@@ -125,6 +189,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [refreshSession, setTheme]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const mode = (event as CustomEvent<"light" | "dark">).detail;
+      if (!tokenRef.current || (mode !== "light" && mode !== "dark")) return;
+      const syncClient = new ArthIQApiClient({
+        baseUrl: getPublicApiBaseUrl(),
+        getAccessToken: () => tokenRef.current,
+      });
+      void syncClient.updateMe({ theme_mode: mode }).catch(() => {});
+    };
+    window.addEventListener("arthiq-theme-user-change", handler);
+    return () => window.removeEventListener("arthiq-theme-user-change", handler);
+  }, []);
 
   const client = useMemo(
     () =>
@@ -143,17 +221,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "login", email, password }),
       });
-      const data = await res.json();
+      const data = await parseSessionResponse(res, "LOGIN_FAILED", "Invalid email or password.");
       if (!res.ok) {
+        const parsedErr = extractAuthErrorDetails(data, "Invalid email or password.");
         throw new ArthIQApiError(
           res.status,
-          data?.error?.code ?? "LOGIN_FAILED",
-          data?.error?.message ?? "Invalid email or password",
-          data?.error?.request_id ?? null,
+          parsedErr.code === "AUTH_FAILED" ? "LOGIN_FAILED" : parsedErr.code,
+          parsedErr.message,
+          parsedErr.requestId,
         );
       }
+      if (typeof data.access_token !== "string" || !data.user) {
+        throw new ArthIQApiError(502, "LOGIN_FAILED", "Incomplete authentication session returned.", null);
+      }
       updateToken(data.access_token);
-      setUser(data.user);
+      setUser(data.user as UserSummary);
       setSessionExpired(false);
     },
     [updateToken],
@@ -171,17 +253,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "register", ...payload }),
       });
-      const data = await res.json();
+      const data = await parseSessionResponse(res, "REGISTER_FAILED", "Registration failed.");
       if (!res.ok) {
+        const parsedErr = extractAuthErrorDetails(data, "Registration failed.");
         throw new ArthIQApiError(
           res.status,
-          data?.error?.code ?? "REGISTER_FAILED",
-          data?.error?.message ?? "Registration failed",
-          data?.error?.request_id ?? null,
+          parsedErr.code === "AUTH_FAILED" ? "REGISTER_FAILED" : parsedErr.code,
+          parsedErr.message,
+          parsedErr.requestId,
         );
       }
+      if (typeof data.access_token !== "string" || !data.user) {
+        throw new ArthIQApiError(502, "REGISTER_FAILED", "Incomplete registration session returned.", null);
+      }
       updateToken(data.access_token);
-      setUser(data.user);
+      setUser(data.user as UserSummary);
       setSessionExpired(false);
     },
     [updateToken],

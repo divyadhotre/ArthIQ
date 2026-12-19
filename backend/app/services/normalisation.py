@@ -51,6 +51,10 @@ DATE_FORMATS: tuple[str, ...] = (
     "%d-%b-%y",
     "%d/%b/%y",
     "%d %b %y",
+    "%b %d, %Y",
+    "%b %d %Y",
+    "%B %d, %Y",
+    "%B %d %Y",
     "%Y/%m/%d",
     "%m/%d/%Y",
 )
@@ -103,8 +107,16 @@ def parse_indian_date(raw_value: str) -> date | None:
         return None
     # Strip trailing time component if ISO or space-separated timestamp
     date_part = text.split("T")[0].strip()
-    if " " in date_part and re.match(r"^\d{2,4}[-/]\d{2}[-/]\d{2,4}\s+\d{1,2}:", date_part):
-        date_part = date_part.split(" ")[0].strip()
+    date_part = re.sub(
+        r"\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?$",
+        "",
+        date_part,
+        flags=re.IGNORECASE,
+    ).strip()
+    # Normalize apostrophe short years like 02 Dec'26 -> 02 Dec 26
+    date_part = re.sub(r"([A-Za-z])'(\d{2})\b", r"\1 \2", date_part)
+    # Collapse repeated spaces and handle Month DD, YYYY spacing
+    date_part = re.sub(r"\s+", " ", date_part).strip(" ,.")
 
     for fmt in DATE_FORMATS:
         try:
@@ -148,7 +160,7 @@ def parse_decimal_amount(
         detected_dir = "debit"
         text = text[1:-1].strip()
 
-    for sym, iso in CURRENCY_MAP.items():
+    for sym, iso in sorted(CURRENCY_MAP.items(), key=lambda kv: -len(kv[0])):
         if sym in text.upper():
             detected_currency = iso
             text = re.sub(re.escape(sym), "", text, flags=re.IGNORECASE).strip()

@@ -40,23 +40,30 @@ export function Dialog({
         position: "fixed",
         inset: 0,
         zIndex: 50,
-        backgroundColor: "rgba(13, 17, 17, 0.48)",
+        backgroundColor: "var(--backdrop-scrim)",
+        backdropFilter: "blur(6px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
+        overflowY: "auto",
       }}
       onClick={onClose}
     >
       <div
+        className="arthiq-fade-in"
         style={{
           width: "100%",
           maxWidth: 520,
+          maxHeight: "calc(100vh - 32px)",
+          margin: "auto",
+          display: "flex",
+          flexDirection: "column",
           backgroundColor: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
-          borderRadius: 12,
+          borderRadius: 16,
           boxShadow: "var(--shadow-level2)",
-          padding: 24,
+          padding: 26,
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -66,13 +73,24 @@ export function Dialog({
             justifyContent: "space-between",
             alignItems: "flex-start",
             gap: 12,
-            marginBottom: 16,
+            marginBottom: 18,
+            flexShrink: 0,
           }}
         >
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{title}</h2>
+            <h2
+              className="font-display"
+              style={{
+                margin: 0,
+                fontSize: 20,
+                fontWeight: 700,
+                color: "var(--text-primary)",
+              }}
+            >
+              {title}
+            </h2>
             {description && (
-              <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--text-secondary)" }}>
                 {description}
               </p>
             )}
@@ -81,7 +99,16 @@ export function Dialog({
             ✕
           </Button>
         </div>
-        <div>{children}</div>
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            padding: "4px 2px 2px",
+          }}
+        >
+          {children}
+        </div>
         {footer && (
           <div
             style={{
@@ -91,6 +118,7 @@ export function Dialog({
               display: "flex",
               justifyContent: "flex-end",
               gap: 10,
+              flexShrink: 0,
             }}
           >
             {footer}

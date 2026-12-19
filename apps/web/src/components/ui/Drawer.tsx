@@ -32,7 +32,8 @@ export function Drawer({ open, onClose, title, subtitle, children }: DrawerProps
         position: "fixed",
         inset: 0,
         zIndex: 40,
-        backgroundColor: "rgba(13, 17, 17, 0.42)",
+        backgroundColor: "var(--backdrop-scrim)",
+        backdropFilter: "blur(5px)",
         display: "flex",
         justifyContent: "flex-end",
       }}

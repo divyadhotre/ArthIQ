@@ -27,8 +27,8 @@ export function Input({
         <label
           htmlFor={inputId}
           style={{
-            fontSize: 13,
-            fontWeight: 500,
+            fontSize: 13.5,
+            fontWeight: 600,
             color: "var(--text-primary)",
           }}
         >
@@ -40,25 +40,25 @@ export function Input({
         aria-invalid={Boolean(error)}
         className={monospace ? "font-mono tnum" : "tnum"}
         style={{
-          height: 38,
-          padding: "0 12px",
-          borderRadius: 6,
+          height: 40,
+          padding: "0 13px",
+          borderRadius: 8,
           border: `1px solid ${error ? "var(--status-error)" : "var(--border-strong)"}`,
           backgroundColor: "var(--bg-surface)",
           color: "var(--text-primary)",
-          fontSize: 14,
+          fontSize: 14.5,
           width: "100%",
           ...style,
         }}
         {...rest}
       />
       {error ? (
-        <span role="alert" style={{ fontSize: 12, color: "var(--status-error)" }}>
+        <span role="alert" style={{ fontSize: 12.5, color: "var(--status-error)" }}>
           {error}
         </span>
       ) : (
         helperText && (
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{helperText}</span>
+          <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{helperText}</span>
         )
       )}
     </div>

@@ -133,14 +133,29 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await page.getByLabel("Search").fill("UBER");
     await expect(page.getByText("UBER INDIA TRIP").first()).toBeVisible();
 
-    // 7. Verify live ML Insights, Manual Budget Creation, Savings Goals & AI Copilot confirmation
-    await page.getByRole("link", { name: "Insights" }).first().click();
-    await page.waitForURL("**/insights");
-    await expect(page.getByText("Verified Savings Rate")).toBeVisible();
-    await expect(page.getByText("30-Day Expense Forecast")).toBeVisible();
+    // 7. Verify Workspace, Intelligence, Planning, Manual Budgets, Savings Goals, Copilot & Reports
+    await page.getByRole("link", { name: "Workspace" }).first().click();
+    await page.waitForURL("**/workspace");
+    await expect(page.getByRole("heading", { name: "Action Inbox & Alerts" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Intelligence" }).first().click();
+    await page.waitForURL("**/intelligence");
+    await expect(page.getByText("Intelligence Summary")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verified Savings Rate" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "30-Day Expense Forecast" })).toBeVisible();
+
+    // Verify Dark Mode toggle, actual computed canvas color, persistence across reload & navigation
+    await page.getByRole("button", { name: "Toggle light or dark theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(darkBg).toBe("rgb(16, 21, 19)");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("heading", { name: "Verified Savings Rate" })).toBeVisible();
 
     await page.getByRole("link", { name: "Budgets" }).first().click();
     await page.waitForURL("**/budgets");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.getByText("No active budgets yet")).toBeVisible();
 
     // Create a manual budget directly on /budgets (verifying Indian comma formatting support)
@@ -166,8 +181,25 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await contribDialog.getByRole("button", { name: "Record" }).click();
     await expect(page.getByText("10.0% funded")).toBeVisible();
 
+    // Verify completed /planning hub reflects budgets & goals dynamically
+    await page.getByRole("link", { name: "Planning" }).first().click();
+    await page.waitForURL("**/planning");
+    await expect(page.getByRole("heading", { name: "Monthly Budget Allocation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Savings Goal Milestones" })).toBeVisible();
+
     await page.getByRole("link", { name: "AI Copilot" }).first().click();
     await page.waitForURL("**/copilot");
+    await expect(page.getByText("ArthIQ Financial Intelligence", { exact: true })).toBeVisible();
+
+    // Verify Markdown rendering strips raw ** and renders formatted <strong> insights
+    await page
+      .getByLabel("Ask ArthIQ Copilot")
+      .fill("Where did most of my money go this month?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText(/Your biggest expense in/i)).toBeVisible();
+    await expect(page.locator("strong").filter({ hasText: /Your biggest expense in/i }).first()).toBeVisible();
+    await expect(page.getByText("**Your biggest expense")).toHaveCount(0);
+
     await page
       .getByLabel("Ask ArthIQ Copilot")
       .fill("Propose a monthly Dining budget of 8000");
@@ -181,12 +213,24 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await expect(page.getByRole("heading", { name: "Dining Budget" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Transport Cap" })).toBeVisible();
 
+    // Verify upgraded /reports export centre
+    await page.getByRole("link", { name: "Reports" }).first().click();
+    await page.waitForURL("**/reports");
+    await expect(page.getByRole("heading", { name: "Verified Ledger CSV Export" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Executive Cash-Flow Summary" })).toBeVisible();
+
     // 8. Verify Mobile Responsive Viewport (no horizontal overflow)
     await page.setViewportSize({ width: 375, height: 812 });
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(hasOverflow).toBe(false);
+
+    // Verify Light Mode toggle restores Warm Ivory surface & persists
+    await page.getByRole("button", { name: "Toggle light or dark theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(lightBg).toBe("rgb(250, 246, 239)");
 
     // 9. Settings & Logout
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -198,6 +242,75 @@ test.describe("ArthIQ End-to-End Integration Journey (PostgreSQL + FastAPI + Nex
     await page.getByRole("button", { name: "Sign out" }).first().click();
     await page.waitForURL("**/login");
 
+    // Log back in with newly registered credentials and verify persistence
+    await page.getByLabel("Email address").fill(uniqueEmail);
+    await page.getByLabel("Password").fill("ArthIQStrongPass#2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/");
+    await page.getByRole("link", { name: "Accounts" }).first().click();
+    await page.waitForURL("**/accounts");
+    await expect(page.getByText("HDFC Salary")).toBeVisible();
+
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("registration validation, duplicate email, incorrect password & unauthenticated guard", async ({
+    page,
+  }) => {
+    const email = `e2e_sec_${Date.now()}@arthiq.in`;
+
+    // Protected route redirects unauthenticated users cleanly to /login
+    await page.goto("/accounts");
+    await page.waitForURL("**/login");
+
+    // Expired session query banner renders cleanly
+    await page.goto("/login?expired=1");
+    await expect(page.getByText("Session expired")).toBeVisible();
+
+    // Switch to registration tab
+    await page.getByRole("tab", { name: "Create account" }).click();
+
+    // Empty required fields
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+
+    // Invalid email
+    await page.getByLabel("Full Name").fill("Validation User");
+    await page.getByLabel("Email address").fill("invalid-email");
+    await page.getByLabel("Password").fill("ArthIQStrongPass#2026");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+
+    // Weak password (missing symbol/number & <12 chars)
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password").fill("onlylettersonly");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(
+      page.getByText("Password must include letters and at least one number or symbol."),
+    ).toBeVisible();
+
+    // Valid registration succeeds and logs in automatically
+    await page.getByLabel("Password").fill("ArthIQStrongPass#2026");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.waitForURL("**/");
+
+    // Sign out
+    await page.getByRole("button", { name: "Sign out" }).first().click();
+    await page.waitForURL("**/login");
+
+    // Duplicate email registration rejected clearly
+    await page.getByRole("tab", { name: "Create account" }).click();
+    await page.getByLabel("Full Name").fill("Duplicate User");
+    await page.getByLabel("Email address").fill(email.toUpperCase());
+    await page.getByLabel("Password").fill("ArthIQStrongPass#2026");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("An account with this email already exists.")).toBeVisible();
+
+    // Incorrect login password rejected cleanly
+    await page.getByRole("tab", { name: "Sign in" }).click();
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password").fill("WrongPassword#2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Invalid email or password.")).toBeVisible();
   });
 });

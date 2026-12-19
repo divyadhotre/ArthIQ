@@ -12,9 +12,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizeStyles: Record<ButtonSize, React.CSSProperties> = {
-  sm: { height: 32, padding: "0 12px", fontSize: 13 },
-  md: { height: 38, padding: "0 16px", fontSize: 14 },
-  lg: { height: 44, padding: "0 20px", fontSize: 14 },
+  sm: { height: 34, padding: "0 13px", fontSize: 13.5 },
+  md: { height: 40, padding: "0 18px", fontSize: 14.5 },
+  lg: { height: 46, padding: "0 22px", fontSize: 15 },
 };
 
 const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
@@ -26,7 +26,7 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
   secondary: {
     backgroundColor: "var(--bg-surface)",
     color: "var(--text-primary)",
-    border: "1px solid var(--border-default)",
+    border: "1px solid var(--border-strong)",
   },
   ghost: {
     backgroundColor: "transparent",
@@ -35,7 +35,7 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
   },
   danger: {
     backgroundColor: "var(--status-error)",
-    color: "#FFFFFF",
+    color: "var(--text-inverse)",
     border: "1px solid transparent",
   },
 };
@@ -45,6 +45,7 @@ export function Button({
   size = "md",
   loading = false,
   disabled,
+  className,
   style,
   children,
   type = "button",
@@ -56,16 +57,17 @@ export function Button({
       type={type}
       disabled={isDisabled}
       aria-busy={loading}
+      className={className ? `arthiq-btn ${className}` : "arthiq-btn"}
       style={{
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        borderRadius: 8,
-        fontWeight: 500,
+        borderRadius: 9,
+        fontWeight: 600,
+        letterSpacing: "-0.005em",
         cursor: isDisabled ? "not-allowed" : "pointer",
         opacity: isDisabled ? 0.58 : 1,
-        transition: "background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms",
         whiteSpace: "nowrap",
         ...sizeStyles[size],
         ...variantStyles[variant],

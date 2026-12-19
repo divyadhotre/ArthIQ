@@ -23,11 +23,12 @@ export function ChartContainer({
 }: ChartContainerProps) {
   return (
     <section
+      className="arthiq-card-interactive arthiq-fade-in"
       style={{
         backgroundColor: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
-        borderRadius: 12,
-        padding: 20,
+        borderRadius: 14,
+        padding: 22,
         display: "flex",
         flexDirection: "column",
         gap: 14,
@@ -44,10 +45,12 @@ export function ChartContainer({
       >
         <div>
           <h3
+            className="font-display"
             style={{
               margin: 0,
-              fontSize: 15,
-              fontWeight: 600,
+              fontSize: 17.5,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
               color: "var(--text-primary)",
             }}
           >
@@ -57,7 +60,8 @@ export function ChartContainer({
             className="tnum"
             style={{
               margin: "3px 0 0",
-              fontSize: 12,
+              fontSize: 12.5,
+              fontWeight: 500,
               color: "var(--text-muted)",
             }}
           >
@@ -73,12 +77,12 @@ export function ChartContainer({
         style={{
           borderTop: "1px solid var(--border-default)",
           paddingTop: 10,
-          fontSize: 12,
+          fontSize: 13,
           color: "var(--text-secondary)",
-          lineHeight: 1.45,
+          lineHeight: 1.5,
         }}
       >
-        <strong style={{ fontWeight: 600, color: "var(--text-primary)" }}>Takeaway: </strong>
+        <strong style={{ fontWeight: 700, color: "var(--text-primary)" }}>Takeaway: </strong>
         {interpretation}
       </footer>
     </section>

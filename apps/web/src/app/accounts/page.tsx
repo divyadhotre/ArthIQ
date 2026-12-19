@@ -267,16 +267,18 @@ export default function AccountsPage() {
           </>
         }
       >
-        <form id="create-acct-form" onSubmit={handleCreate} style={{ display: "grid", gap: 12 }}>
+        <form id="create-acct-form" onSubmit={handleCreate} style={{ display: "grid", gap: 14, paddingTop: 2 }}>
           {formError && <NoticeBanner tone="error" title="Error" description={formError} />}
           <Input
+            id="create-account-name"
             label="Account Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., HDFC Salary Account"
+            placeholder="Enter bank/account name (e.g., HDFC Salary Account)"
             required
           />
           <Select
+            id="create-account-type"
             label="Account Type"
             value={typeCode}
             onChange={(e) => setTypeCode(e.target.value)}
@@ -291,6 +293,7 @@ export default function AccountsPage() {
             ]}
           />
           <Input
+            id="create-account-opening-balance"
             label="Opening Balance (INR)"
             value={openingBalance}
             onChange={(e) => setOpeningBalance(e.target.value)}
@@ -299,6 +302,7 @@ export default function AccountsPage() {
           />
           {typeCode === "credit_card" && (
             <Input
+              id="create-account-credit-limit"
               label="Credit Limit (INR)"
               value={creditLimit}
               onChange={(e) => setCreditLimit(e.target.value)}
@@ -307,12 +311,14 @@ export default function AccountsPage() {
             />
           )}
           <Input
+            id="create-account-institution"
             label="Institution (optional)"
             value={institution}
             onChange={(e) => setInstitution(e.target.value)}
             placeholder="HDFC Bank / SBI / Cash"
           />
           <Input
+            id="create-account-masked-number"
             label="Masked Last 4 Digits (optional)"
             value={maskedNumber}
             onChange={(e) => setMaskedNumber(e.target.value)}

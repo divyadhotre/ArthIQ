@@ -14,10 +14,10 @@ export interface AnimatedMoneyTextProps {
 }
 
 const sizeMap = {
-  sm: 13,
+  sm: 13.5,
   md: 15,
-  lg: 20,
-  hero: 30,
+  lg: 22,
+  hero: 34,
 };
 
 function colorForType(type?: TransactionType): string {
@@ -53,7 +53,7 @@ export function AnimatedMoneyText({
     }
     const startVal = displayVal;
     const delta = target - startVal;
-    const duration = 360;
+    const duration = 380;
     const startTime = performance.now();
     let rafId = 0;
 
@@ -79,12 +79,12 @@ export function AnimatedMoneyText({
 
   return (
     <span
-      className="tnum"
+      className={size === "hero" || size === "lg" ? "font-display tnum" : "tnum"}
       style={{
         fontSize: sizeMap[size],
         fontWeight: 700,
-        lineHeight: 1.15,
-        letterSpacing: "-0.025em",
+        lineHeight: 1.12,
+        letterSpacing: "-0.03em",
         color: colorForType(transactionType),
         whiteSpace: "nowrap",
       }}

@@ -318,7 +318,15 @@ export function CopilotScreen() {
                         label={msg.role === "user" ? "You" : "ArthIQ Copilot"}
                       />
                       <Text style={[styles.bodyText, { color: t.text.primary, marginTop: 6 }]}>
-                        {msg.content}
+                        {msg.content.split(/(\*\*[^*\n]+?\*\*)/g).map((segment, segIdx) =>
+                          segment.startsWith("**") && segment.endsWith("**") ? (
+                            <Text key={segIdx} style={{ fontWeight: fontWeights.bold }}>
+                              {segment.slice(2, -2)}
+                            </Text>
+                          ) : (
+                            segment
+                          ),
+                        )}
                       </Text>
                       {msg.tool_activity.length > 0 ? (
                         <View style={[styles.chipRow, { marginTop: 8 }]}>

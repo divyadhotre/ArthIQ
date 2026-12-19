@@ -13,10 +13,10 @@ export interface MoneyTextProps {
 }
 
 const fontSizes = {
-  sm: 13,
-  md: 14,
-  lg: 20,
-  hero: 30,
+  sm: 13.5,
+  md: 15,
+  lg: 22,
+  hero: 34,
 };
 
 export function MoneyText({
@@ -43,12 +43,12 @@ export function MoneyText({
 
   return (
     <span
-      className="tnum"
+      className={size === "hero" || size === "lg" ? "font-display tnum" : "tnum"}
       style={{
         color,
         fontSize: fontSizes[size],
-        fontWeight: size === "hero" || size === "lg" ? 600 : 500,
-        letterSpacing: size === "hero" ? "-0.025em" : "-0.01em",
+        fontWeight: size === "hero" || size === "lg" ? 700 : 600,
+        letterSpacing: size === "hero" ? "-0.03em" : "-0.015em",
         whiteSpace: "nowrap",
       }}
     >

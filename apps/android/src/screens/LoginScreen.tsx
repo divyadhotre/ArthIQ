@@ -45,7 +45,26 @@ export function LoginScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brandBlock}>
-          <Text style={[styles.brand, { color: t.brand.primary }]}>ArthIQ</Text>
+          <View style={styles.brandRow}>
+            <View style={styles.lotusContainer}>
+              <View
+                style={[
+                  styles.lotusPetalSide,
+                  { backgroundColor: t.brand.secondary, transform: [{ rotate: "-26deg" }] },
+                ]}
+              />
+              <View
+                style={[
+                  styles.lotusPetalSide,
+                  { backgroundColor: t.brand.secondary, transform: [{ rotate: "26deg" }] },
+                ]}
+              />
+              <View style={[styles.lotusPetalCenter, { backgroundColor: t.brand.primary }]} />
+            </View>
+            <Text style={[styles.brand, { color: t.text.primary }]}>
+              Arth<Text style={{ color: t.brand.primary }}>IQ</Text>
+            </Text>
+          </View>
           <Text style={[styles.tagline, { color: t.text.secondary }]}>
             Understand Money. Master Decisions.
           </Text>
@@ -102,15 +121,46 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   brandBlock: {
-    gap: 4,
-    marginBottom: 8,
+    gap: 6,
+    marginBottom: 10,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  lotusContainer: {
+    width: 36,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    position: "relative",
+  },
+  lotusPetalSide: {
+    position: "absolute",
+    bottom: 2,
+    width: 14,
+    height: 22,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+    opacity: 0.78,
+  },
+  lotusPetalCenter: {
+    width: 14,
+    height: 28,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
   },
   brand: {
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: fontWeights.bold,
-    letterSpacing: -0.6,
+    letterSpacing: -0.8,
   },
   tagline: {
-    fontSize: 14,
+    fontSize: 15,
   },
 });

@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from app.core.exceptions import DomainValidationError
 from app.core.money import parse_exact_decimal
 from app.services.ingestion.csv_parser import parse_csv_statement
 from app.services.ingestion.pdf_parser import parse_pdf_statement
@@ -268,6 +269,198 @@ def test_csv_parser_skips_summary_footer_rows_and_captures_closing_balance() -> 
     assert len(parsed.rows) == 1
     assert parsed.rows[0].parsed_amount == Decimal("320.0000")
     assert parsed.stated_closing_balance == Decimal("49680.0000")
+
+
+def _build_spatial_multipage_pdf(pages_cells: list[list[list[tuple[float, float, str]]]]) -> bytes:
+    """Build a valid multi-page PDF with explicit (x, y) positioned table cells."""
+    streams: list[bytes] = []
+    for page_rows in pages_cells:
+        ops: list[str] = ["BT", "/F1 9 Tf"]
+        for row in page_rows:
+            for x, y, text in row:
+                esc = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+                ops.append(f"1 0 0 1 {x:.1f} {y:.1f} Tm ({esc}) Tj")
+        ops.append("ET")
+        streams.append("\n".join(ops).encode("latin-1"))
+
+    n_pages = len(streams)
+    # Objects: 1=Catalog, 2=Pages, 3=Font, then per page: Page obj + Content stream obj
+    objs: list[bytes] = []
+    page_obj_nums = [4 + 2 * i for i in range(n_pages)]
+    kids_str = " ".join(f"{n} 0 R" for n in page_obj_nums)
+    objs.append(b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
+    objs.append(
+        f"2 0 obj << /Type /Pages /Kids [{kids_str}] /Count {n_pages} >> endobj\n".encode("ascii")
+    )
+    objs.append(b"3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n")
+
+    for i, s_bytes in enumerate(streams):
+        p_num = 4 + 2 * i
+        c_num = p_num + 1
+        objs.append(
+            f"{p_num} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {c_num} 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj\n".encode(
+                "ascii"
+            )
+        )
+        objs.append(
+            f"{c_num} 0 obj << /Length {len(s_bytes)} >> stream\n".encode("ascii")
+            + s_bytes
+            + b"\nendstream endobj\n"
+        )
+
+    buf = io.BytesIO()
+    buf.write(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objs:
+        offsets.append(buf.tell())
+        buf.write(obj)
+    xref_pos = buf.tell()
+    buf.write(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    buf.write(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        buf.write(f"{off:010d} 00000 n \n".encode("ascii"))
+    buf.write(
+        f"trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "ascii"
+        )
+    )
+    return buf.getvalue()
+
+
+def test_pdf_spatial_columns_multipage_description_header_and_split_lines() -> None:
+    # 1. Borderless 2-page statement using header "Description" (previously tripped "cr" bug!)
+    #    with blank cells in Debit/Credit columns, Page 2 continuation, and Opening Balance.
+    page1 = [
+        [
+            (40, 740, "Date"),
+            (125, 740, "Description"),
+            (350, 740, "Debit"),
+            (430, 740, "Credit"),
+            (510, 740, "Balance"),
+        ],
+        [(40, 718, "01/12/2026"), (125, 718, "Opening Balance"), (510, 718, "50,000.00")],
+        [
+            (40, 696, "02/12/2026"),
+            (125, 696, "UPI SWIGGY ORDER"),
+            (350, 696, "450.00"),
+            (510, 696, "49,550.00"),
+        ],
+        [
+            (40, 674, "03/12/2026"),
+            (125, 674, "NEFT SALARY CREDIT"),
+            (430, 674, "30,000.00"),
+            (510, 674, "79,550.00"),
+        ],
+    ]
+    page2 = [
+        [
+            (40, 740, "04/12/2026"),
+            (125, 740, "METRO PASS RECHARGE"),
+            (350, 740, "1,200.00"),
+            (510, 740, "78,350.00"),
+        ],
+        [
+            (40, 718, "05/12/2026"),
+            (125, 718, "CASHBACK REFUND"),
+            (430, 718, "150.00"),
+            (510, 718, "78,500.00"),
+        ],
+    ]
+    pdf_multi = _build_spatial_multipage_pdf([page1, page2])
+    parsed = parse_pdf_statement(pdf_multi, default_currency="INR")
+    assert len(parsed.rows) == 4
+    assert parsed.stated_closing_balance == Decimal("78500.0000")
+    assert parsed.rows[0].direction == "debit"
+    assert parsed.rows[1].direction == "credit"
+    assert parsed.rows[2].parsed_amount == Decimal("1200.0000")
+    assert parsed.rows[3].direction == "credit"
+
+    # 2. Irregular lines: serial index, Month-first date, UTR ref, space after Rs., split row
+    irregular_pdf = _build_pdf_lines(
+        [
+            "STATEMENT SUMMARY ACCOUNT 991234",
+            "1. Dec 06, 2026 UPI BLINKIT GROCERY UTR 90124567 Rs. 640.00 77,860.00",
+            "07-Dec-2026",
+            "AMAZON RETAIL REFUND",
+            "Credit INR 1,250.00 CR 79,110.00",
+        ]
+    )
+    irr_parsed = parse_pdf_statement(irregular_pdf, default_currency="INR")
+    assert len(irr_parsed.rows) == 2
+    assert irr_parsed.rows[0].parsed_amount == Decimal("640.0000")
+    assert irr_parsed.rows[1].parsed_amount == Decimal("1250.0000")
+    assert irr_parsed.rows[1].direction == "credit"
+
+    # 3. Gibberish unstructured PDF must raise DomainValidationError with diagnostics (no fake rows)
+    bad_pdf = _build_pdf_lines(["Welcome to Digital Banking", "Branch Code: BLR004", "Thank you"])
+    with pytest.raises(DomainValidationError) as exc_info:
+        parse_pdf_statement(bad_pdf, default_currency="INR")
+    assert exc_info.value.error_code == "PDF_NO_TRANSACTIONS_EXTRACTED"
+
+
+def test_pdf_http_upload_review_reconciliation_and_commit_end_to_end(
+    api_client: TestClient,
+) -> None:
+    headers = _register_and_auth(api_client, f"pdf_e2e_{uuid.uuid4().hex[:8]}@arthiq.in")
+    acct = api_client.post(
+        "/api/v1/accounts",
+        headers=headers,
+        json={
+            "name": "ICICI Savings",
+            "account_type_code": "savings",
+            "opening_balance": "10000.00",
+        },
+    ).json()
+
+    pdf_bytes = _build_spatial_multipage_pdf(
+        [
+            [
+                [
+                    (40, 740, "Date"),
+                    (125, 740, "Description"),
+                    (350, 740, "Debit"),
+                    (430, 740, "Credit"),
+                    (510, 740, "Balance"),
+                ],
+                [
+                    (40, 718, "08/12/2026"),
+                    (125, 718, "SWIGGY DINNER"),
+                    (350, 718, "350.00"),
+                    (510, 718, "9,650.00"),
+                ],
+                [
+                    (40, 696, "09/12/2026"),
+                    (125, 696, "STIPEND CREDIT"),
+                    (430, 696, "5,000.00"),
+                    (510, 696, "14,650.00"),
+                ],
+            ]
+        ]
+    )
+
+    upload = api_client.post(
+        "/api/v1/imports/pdf",
+        headers=headers,
+        data={"account_id": acct["id"]},
+        files={"file": ("icici_dec_2026.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert upload.status_code == 201, upload.text
+    batch = upload.json()
+    assert batch["import_job"]["total_rows"] == 2
+    assert Decimal(batch["import_job"]["stated_closing_balance"]) == Decimal("14650.0000")
+    assert batch["import_job"]["reconciliation_status"] == "reconciled"
+
+    confirm = api_client.post(
+        f"/api/v1/imports/{batch['import_job']['id']}/confirm",
+        headers=headers,
+        json={"acknowledge_reconciliation_discrepancy": False},
+    )
+    assert confirm.status_code == 200, confirm.text
+    assert len(confirm.json()["committed_transaction_ids"]) == 2
+
+    acct_after = api_client.get(f"/api/v1/accounts/{acct['id']}", headers=headers).json()
+    assert Decimal(acct_after["balances"]["ledger_balance"]) == Decimal("14650.0000")
 
 
 def test_ai_copilot_calendar_month_refund_netted_and_goals_grounded(

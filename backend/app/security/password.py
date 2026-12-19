@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.core.exceptions import DomainValidationError
 
@@ -50,5 +50,5 @@ def verify_password(password_hash: str, candidate_password: str) -> bool:
     """Verify password against stored Argon2id hash in constant-safe manner."""
     try:
         return _password_hasher.verify(password_hash, candidate_password)
-    except VerifyMismatchError:
+    except (VerificationError, InvalidHashError):
         return False
